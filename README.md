@@ -1,49 +1,40 @@
 # Telefon Bakım Merkezi
 
-Türkçe arayüzlü, reklamsız Android cihaz bakım uygulaması.
+Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android sistem bilgisi uygulaması.
 
-## Özellikler
+## Sürüm 0.1.0
 
-- Kurulu uygulamaları listeleme ve uygulama adına göre arama.
-- Her uygulama satırında seçim kutusu ve tekli **Temizle** işlemi.
-- Bir uygulama seçildiğinde o satırın tekli temizleme düğmesini gizleme.
-- Seçim varsa ekran altında **Seçilenleri Temizle** düğmesini gösterme.
-- Koyu lacivert arayüz, turkuaz/mavi vurgular ve kart tasarımı.
-- Cihaz analizi: pil seviyesi, Android'in bildirdiği pil durumu, sıcaklık, voltaj, şarj durumu, depolama, RAM, termal durum ve cihaz bilgisi.
-- Kullanıcının seçtiği klasörlerde 50 MB üzerindeki büyük dosyaları bulma; dosyaları otomatik silmeme.
+Uygulama yalnızca cihaz ve sistem bilgilerini görüntüler. Root, Shizuku veya internet bağlantısı istemez.
 
-## Önbellek temizliği ve Shizuku
+### Görüntülenen bilgiler
 
-Android, sıradan uygulamaların başka uygulamaların özel önbelleğini doğrudan silmesine izin vermez. Bu proje, kullanıcının açık izniyle Shizuku üzerinden şu komutu çalıştırmayı dener:
+- **Cihaz:** üretici, model, Android sürümü ve yapı numarası.
+- **İşlemci:** Android'in bildirdiği SoC adı, işlemci mimarisi ve çekirdek sayısı.
+- **Bellek:** toplam ve kullanılabilir RAM.
+- **Depolama:** dahili depolamanın toplam ve kullanılabilir alanı.
+- **Ekran:** çözünürlük ve yenileme hızı.
+- **Batarya:** şarj seviyesi, şarj durumu, Android'in bildirdiği pil durumu, sıcaklık, voltaj, teknoloji ve erişilebilen anlık akım.
+- **Sistem:** erişilebilen termal durum ve yaklaşık anlık CPU kullanımı.
+- **Sensörler:** cihazın Android'e bildirdiği sensörlerin listesi.
 
-`pm clear --cache-only PAKET_ADI`
+Android'in veya üreticinin uygulamalara açmadığı GPU modeli, pil sağlığı yüzdesi ve şarj döngüsü gibi değerler tahmin edilmez; erişilemediği açıkça belirtilir.
 
-Bu komut yalnızca önbelleği hedefler; uygulama verilerini, hesapları ve ayarları silmek için `pm clear PAKET_ADI` kullanılmaz. Bazı Android sürümleri veya üretici yazılımları komutu reddedebilir. Başarısız işlemler başarılı gibi gösterilmez.
+## Teknik bilgiler
 
-Shizuku kurulumu: https://shizuku.rikka.app/download/
-
-1. Shizuku'yu telefona kur.
-2. Geliştirici seçeneklerinden Kablosuz hata ayıklama'yı aç.
-3. Shizuku uygulamasında eşleştirme ve başlatma adımlarını tamamla.
-4. Telefon Bakım Merkezi temizlik izni istediğinde Shizuku erişimine izin ver.
+- Dil: Java
+- Minimum Android: Android 8.0 (API 26)
+- Derleme hedefi: Android SDK 35
+- Uygulama kimliği: `com.telefonbakim.merkezi`
+- Sürüm: `0.1.0`
 
 ## APK oluşturma
 
-Depoda `.github/workflows/android-apk.yml` iş akışı bulunur. GitHub Actions, Java 17, Android SDK 35 ve Gradle 8.7 kullanarak debug APK üretir.
+GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla bu dalda APK üretir.
 
 1. GitHub deposunda **Actions** sekmesini aç.
 2. **Android APK** iş akışını seç.
-3. **Run workflow** düğmesine bas.
-4. İşlem tamamlanınca çalışmanın **Artifacts** bölümünden `Telefon-Bakim-Merkezi-debug-apk` dosyasını indir.
-5. İndirilen ZIP içindeki `app-debug.apk` dosyasını telefona kur.
+3. **Run workflow** ile derlemeyi başlat.
+4. İşlem tamamlanınca **Artifacts** bölümünden `Telefon-Bakim-Merkezi-sistem-bilgisi-0.1.0` paketini indir.
+5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
 
-## Bilinen sınırlar
-
-- Batarya kapasite sağlığı yüzdesi her cihazda üçüncü taraf uygulamalara açılmaz. Uygulama desteklenmeyen bir değeri tahmin etmez.
-- Büyük dosya taraması, Android'in klasör seçicisiyle kullanıcının izin verdiği klasörlerle sınırlıdır.
-- Shizuku yeniden başlatma sonrasında tekrar başlatılmak isteyebilir.
-- Shizuku yardımcı servisi, Shizuku'nun kullanıcı servisi yaşam döngüsüyle yönetilir; önbellek komutları 60 saniyelik zaman aşımıyla korunur.
-- Android 15 ve üzerindeki kenardan kenara ekran yerleşimi için sistem çubuklarının güvenli alanları uygulanır.
-- Her APK derlemesinde paket kimliği, imza ve SHA-256 özeti CI üzerinde doğrulanır.
-- GitHub Actions üzerinden debug APK derlemesi 2 Aralık 2026 tarihinde başarıyla doğrulandı.
-- APK henüz gerçek telefona kurulup test edilmedi; Shizuku ile önbellek temizliği ve cihaz verilerinin doğruluğu A57 üzerinde ayrıca sınanmalıdır.
+APK, gerçek telefonda ayrıca test edilmelidir. Gösterilen bazı donanım bilgileri cihaz üreticisinin Android'e sağladığı verilere bağlıdır.
