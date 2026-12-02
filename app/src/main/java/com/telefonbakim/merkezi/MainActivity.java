@@ -68,6 +68,9 @@ public class MainActivity extends Activity {
     private ProgressBar liveCpuBar, liveRamBar;
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private volatile boolean liveMonitoring = false;
+    private volatile boolean liveUpdateInFlight = false;
+    private String cachedSocTemperature = "Ölçülüyor…";
+    private long lastSocTemperatureRead = 0;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -192,7 +195,7 @@ public class MainActivity extends Activity {
         report.append("Kullanılabilir RAM: ").append(availableRam()).append("\n");
         report.append("Dahili depolama: ").append(storageTotal()).append("\n");
         report.append("Boş depolama: ").append(storageFree()).append("\n");
-        report.append("Ekran: ").append(screenResolution()).append(" / ").append(screenRefresh()).append("\n");
+        report.append("Ekran: ").append(screenResolution()).append("\n");
         report.append("GPU: ").append(gpuInfo()).append("\n");
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
@@ -280,7 +283,6 @@ public class MainActivity extends Activity {
     private void addScreenPanel() {
         LinearLayout panel = panel("EKRAN");
         addRow(panel, "Çözünürlük", screenResolution());
-        addRow(panel, "Yenileme hızı", screenRefresh());
         DisplayMetrics metrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
         addRow(panel, "Piksel yoğunluğu", metrics.densityDpi + " dpi");
@@ -412,50 +414,69 @@ public class MainActivity extends Activity {
 
     private void startLiveMonitoring() {
         liveMonitoring = true;
+        liveUpdateInFlight = false;
+        liveHandler.removeCallbacks(liveUpdateTask);
         liveHandler.post(liveUpdateTask);
     }
 
     private final Runnable liveUpdateTask = new Runnable() {
         @Override public void run() {
-            if (!liveMonitoring || isFinishing()) return;
+            if (!liveMonitoring || isFinishing() || liveUpdateInFlight) return;
+            liveUpdateInFlight = true;
             new Thread(() -> {
-                String cpu = measureCpu();
-                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-                ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
-                if (am != null) am.getMemoryInfo(memory);
-                int ramPercent = memory.totalMem > 0 ? (int) Math.round(100d * (memory.totalMem - memory.availMem) / memory.totalMem) : -1;
-                Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-                int batteryPercent = -1;
-                int batteryStatus = -1;
-                int batteryTemp = -1;
-                if (battery != null) {
-                    int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-                    int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-                    if (level >= 0 && scale > 0) batteryPercent = level * 100 / scale;
-                    batteryStatus = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-                    batteryTemp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
-                }
-                final int chargeStatus = batteryStatus;
-                final int chargeTemp = batteryTemp;
-                String temperature = readSocTemperature();
-                final int ram = ramPercent;
-                final int batteryLevel = batteryPercent;
-                final long usedRam = memory.totalMem - memory.availMem;
-                final long totalRam = memory.totalMem;
+                String cpu = "Erişilemiyor";
+                int ramPercent = -1, batteryPercent = -1, batteryStatus = -1, batteryTemp = -1;
+                long usedRam = 0, totalRam = 0;
+                String temperature = cachedSocTemperature;
+                try {
+                    cpu = measureCpu();
+                    ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                    ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                    if (am != null) {
+                        am.getMemoryInfo(memory);
+                        ramPercent = memory.totalMem > 0 ? (int) Math.round(100d * (memory.totalMem - memory.availMem) / memory.totalMem) : -1;
+                        usedRam = Math.max(0, memory.totalMem - memory.availMem);
+                        totalRam = memory.totalMem;
+                    }
+                    Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                    if (battery != null) {
+                        int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                        int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                        if (level >= 0 && scale > 0) batteryPercent = level * 100 / scale;
+                        batteryStatus = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                        batteryTemp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+                    }
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastSocTemperatureRead >= 5000) {
+                        cachedSocTemperature = readSocTemperature();
+                        lastSocTemperatureRead = now;
+                    }
+                    temperature = cachedSocTemperature;
+                } catch (Exception ignored) { }
+                final String cpuValue = cpu;
+                final int ram = ramPercent, batteryLevel = batteryPercent;
+                final int chargeStatus = batteryStatus, chargeTemp = batteryTemp;
+                final long used = usedRam, total = totalRam;
+                final String tempValue = temperature;
                 runOnUiThread(() -> {
-                    if (!liveMonitoring || isFinishing()) return;
-                    liveCpuText.setText(cpu);
-                    liveCpuBar.setProgress(parsePercent(cpu));
-                    liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(usedRam) + " / " + formatBytes(totalRam) : "Erişilemiyor");
-                    if (ram >= 0) liveRamBar.setProgress(ram);
-                    liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
-                    liveBatteryStateText.setText(chargeStatus == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : chargeStatus == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor");
-                    liveBatteryTempText.setText(chargeTemp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", chargeTemp / 10f) : "Erişilemiyor");
-                    liveTempText.setText(temperature);
-                    if (cpuUsageValue != null) cpuUsageValue.setText(cpu);
+                    try {
+                        if (liveMonitoring && !isFinishing() && liveCpuText != null) {
+                            liveCpuText.setText(cpuValue);
+                            liveCpuBar.setProgress(parsePercent(cpuValue), true);
+                            liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(used) + " / " + formatBytes(total) : "Erişilemiyor");
+                            if (ram >= 0) liveRamBar.setProgress(ram, true);
+                            liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
+                            liveBatteryStateText.setText(chargeStatus == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : chargeStatus == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor");
+                            liveBatteryTempText.setText(chargeTemp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", chargeTemp / 10f) : "Erişilemiyor");
+                            liveTempText.setText(tempValue);
+                            if (cpuUsageValue != null) cpuUsageValue.setText(cpuValue);
+                        }
+                    } finally {
+                        liveUpdateInFlight = false;
+                        if (liveMonitoring && !isFinishing()) liveHandler.postDelayed(liveUpdateTask, 2000);
+                    }
                 });
             }).start();
-            liveHandler.postDelayed(this, 2000);
         }
     };
 
