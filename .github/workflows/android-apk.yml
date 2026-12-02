@@ -61,7 +61,7 @@ jobs:
       - name: APK dosyasini yukle
         uses: actions/upload-artifact@v7
         with:
-          name: Telefon-Bakim-Merkezi-sistem-bilgisi-0.1.0
+          name: Telefon-Bakim-Merkezi-sistem-bilgisi-0.4.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
