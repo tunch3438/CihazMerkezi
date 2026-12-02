@@ -6,6 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.view.MotionEvent;
+import android.app.AlertDialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
@@ -112,8 +116,7 @@ public class MainActivity extends Activity {
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
         addMemoryPanel();
         addStoragePanel();
-        addSection("EKRAN", "Çözünürlük", screenResolution(),
-                "Yenileme hızı", screenRefresh());
+        addScreenPanel();
         addBatterySection();
         addThermalSection();
         addSensorsSection();
@@ -152,12 +155,72 @@ public class MainActivity extends Activity {
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
         addMemoryPanel();
         addStoragePanel();
-        addSection("EKRAN", "Çözünürlük", screenResolution(), "Yenileme hızı", screenRefresh());
+        addScreenPanel();
         addBatterySection();
         addThermalSection();
         addSensorsSection();
     }
 
+    private void addScreenPanel() {
+        LinearLayout panel = panel("EKRAN");
+        addRow(panel, "Çözünürlük", screenResolution());
+        addRow(panel, "Yenileme hızı", screenRefresh());
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+        addRow(panel, "Piksel yoğunluğu", metrics.densityDpi + " dpi");
+        addRow(panel, "Ekran ölçeği", String.format(Locale.getDefault(), "%.2fx", metrics.density));
+        addRow(panel, "Yön", getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? "Yatay" : "Dikey");
+        Button color = new Button(this); color.setText("Renk testi"); color.setAllCaps(false);
+        color.setOnClickListener(v -> showColorTest());
+        panel.addView(color, params(-1, dp(44), dp(8), 0, 0, dp(6)));
+        Button touch = new Button(this); touch.setText("Dokunmatik testini başlat"); touch.setAllCaps(false);
+        touch.setOnClickListener(v -> showTouchTest());
+        panel.addView(touch, params(-1, dp(44), 0, 0, 0, 0));
+    }
+
+    private void showColorTest() {
+        ColorTestView view = new ColorTestView(this);
+        new AlertDialog.Builder(this).setTitle("Ekran renk testi")
+                .setMessage("Renkleri değiştirmek için test alanına dokun.")
+                .setView(view).setPositiveButton("Kapat", null).show();
+    }
+
+    private void showTouchTest() {
+        TouchTestView view = new TouchTestView(this);
+        new AlertDialog.Builder(this).setTitle("Dokunmatik test")
+                .setMessage("Ekranın farklı noktalarına dokun. Dokunduğun noktalar işaretlenecek.")
+                .setView(view).setPositiveButton("Temizle", (dialog, which) -> view.clearPoints())
+                .setNegativeButton("Kapat", null).show();
+    }
+
+    private class ColorTestView extends View {
+        private final int[] colors = {Color.WHITE, Color.BLACK, Color.RED, Color.GREEN, Color.BLUE, Color.GRAY, Color.CYAN, Color.MAGENTA, Color.YELLOW};
+        private int index = 0;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ColorTestView(Context context) { super(context); setMinimumHeight(dp(260)); setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_UP) { index = (index + 1) % colors.length; invalidate(); } return true; }); }
+        @Override protected void onDraw(Canvas canvas) { super.onDraw(canvas); canvas.drawColor(colors[index]); paint.setColor(index == 0 || index == 8 ? Color.BLACK : Color.WHITE); paint.setTextSize(dp(15)); canvas.drawText("Renk " + (index + 1) + " / " + colors.length + " • dokunarak değiştir", dp(12), dp(28), paint); }
+    }
+
+    private class TouchTestView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final java.util.ArrayList<float[]> points = new java.util.ArrayList<>();
+        TouchTestView(Context context) { super(context); setMinimumHeight(dp(300)); setBackgroundColor(Color.rgb(245,248,252)); }
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE || event.getAction() == MotionEvent.ACTION_POINTER_DOWN) {
+                for (int i = 0; i < event.getPointerCount(); i++) points.add(new float[]{event.getX(i), event.getY(i)});
+                invalidate(); return true;
+            }
+            return true;
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas); paint.setColor(Color.rgb(215,224,235)); paint.setStrokeWidth(dp(1));
+            for (int x = dp(30); x < getWidth(); x += dp(30)) canvas.drawLine(x, 0, x, getHeight(), paint);
+            for (int y = dp(30); y < getHeight(); y += dp(30)) canvas.drawLine(0, y, getWidth(), y, paint);
+            paint.setColor(Color.rgb(20,150,135)); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(2));
+            for (float[] p : points) canvas.drawCircle(p[0], p[1], dp(9), paint); paint.setStyle(Paint.Style.FILL);
+        }
+        void clearPoints() { points.clear(); invalidate(); }
+    }
     private void addMemoryPanel() {
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
