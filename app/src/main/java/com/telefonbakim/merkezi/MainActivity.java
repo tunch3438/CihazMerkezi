@@ -126,6 +126,7 @@ public class MainActivity extends Activity {
         addThermalSection();
         addSensorsSection();
         addPerformancePanel();
+        addReportPanel();
 
         Button refresh = new Button(this);
         refresh.setText("Bilgileri yenile");
@@ -165,6 +166,49 @@ public class MainActivity extends Activity {
         addBatterySection();
         addThermalSection();
         addSensorsSection();
+    }
+
+    private void addReportPanel() {
+        LinearLayout panel = panel("SİSTEM RAPORU");
+        addRow(panel, "Rapor içeriği", "Cihaz, Android, işlemci, RAM, depolama, ekran, batarya ve sensör bilgileri.");
+        Button share = new Button(this);
+        share.setText("Sistem raporunu paylaş");
+        share.setAllCaps(false);
+        share.setOnClickListener(v -> shareSystemReport());
+        panel.addView(share, params(-1, dp(46), dp(8), 0, 0, 0));
+    }
+
+    private void shareSystemReport() {
+        StringBuilder report = new StringBuilder();
+        report.append("TELEFON BAKIM MERKEZİ - SİSTEM RAPORU\n\n");
+        report.append("Cihaz: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+        report.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        report.append("İşlemci: ").append(socName()).append("\n");
+        report.append("Mimari: ").append(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor").append("\n");
+        report.append("Çekirdek: ").append(Runtime.getRuntime().availableProcessors()).append("\n");
+        report.append("Toplam RAM: ").append(totalRam()).append("\n");
+        report.append("Kullanılabilir RAM: ").append(availableRam()).append("\n");
+        report.append("Dahili depolama: ").append(storageTotal()).append("\n");
+        report.append("Boş depolama: ").append(storageFree()).append("\n");
+        report.append("Ekran: ").append(screenResolution()).append(" / ").append(screenRefresh()).append("\n");
+        report.append("GPU: ").append(gpuInfo()).append("\n");
+        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (battery != null) {
+            int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            report.append("Batarya: ").append(level >= 0 && scale > 0 ? (level * 100 / scale) + "%" : "Erişilemiyor").append("\n");
+            int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+            report.append("Batarya sıcaklığı: ").append(temp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", temp / 10f) : "Erişilemiyor").append("\n");
+        }
+        SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        report.append("Sensör sayısı: ").append(sm == null ? "Erişilemiyor" : sm.getSensorList(Sensor.TYPE_ALL).size()).append("\n");
+        report.append("İşlemci sıcaklığı: ").append(readSocTemperature()).append("\n");
+        report.append("\nNot: Bazı değerler cihaz üreticisi tarafından uygulamalara açılmadığında erişilemeyebilir.");
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Telefon Bakım Merkezi - Sistem Raporu");
+        send.putExtra(Intent.EXTRA_TEXT, report.toString());
+        startActivity(Intent.createChooser(send, "Sistem raporunu paylaş"));
     }
 
     private TextView cpuBenchText, ramBenchText, diskBenchText, scoreBenchText, historyBenchText;
@@ -644,7 +688,7 @@ public class MainActivity extends Activity {
         String[][] items = {
                 {"Canlı", "CANLI İZLEME"}, {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
                 {"Depolama", "DEPOLAMA"}, {"Ekran", "EKRAN"}, {"Batarya", "BATARYA"},
-                {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}, {"Performans", "PERFORMANS"}
+                {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}, {"Performans", "PERFORMANS"}, {"Rapor", "SİSTEM RAPORU"}
         };
         for (String[] item : items) {
             TextView chip = text(item[0], 12, WHITE, true);
