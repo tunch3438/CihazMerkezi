@@ -2,7 +2,7 @@
 
 Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-**Mevcut uygulama sürümü: 0.1.8**
+**Mevcut uygulama sürümü: 0.1.9**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -48,11 +48,11 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.8`
+- **Sürüm:** `0.1.9`
 
 ## APK oluşturma ve indirme
 
-GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalına gönderilen değişikliklerde otomatik APK derler. Geliştirme dallarında derleme, Actions ekranından **Run workflow** ile elle başlatılabilir.
+GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla yalnızca `main` dalına gönderilen uygulama/kod değişikliklerinde otomatik APK derler. README değişiklikleri yeni derleme başlatmaz.
 
 1. GitHub deposunda **Actions** sekmesini aç.
 2. **Telefon Bakim Merkezi - Android APK** iş akışını seç.
@@ -61,6 +61,14 @@ GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalı
 5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
 
 Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
+
+## 0.1.9 sürümündeki değişiklik
+- **Donanım platformu:** Yenileme sonrasında işlemci bölümündeki donanım platformu bilgisinin kaybolması düzeltildi.
+- **Performans testi güvenilirliği:** CPU, RAM ve depolama ölçümlerinin tamamı geçerli değilse kısmi sonuçlar geçmişe kaydedilmez; kullanıcıya testin tamamlanmadığı bildirilir ve yeniden deneme sunulur.
+- **Uygulama simgesi:** Android uyumlu özel uyarlanabilir başlatıcı simgesi eklendi.
+- **Pil raporu:** Android'in sunduğu pil sağlık durumu, tasarım/tam şarj kapasitesi, kapasiteden hesaplanan tahmini sağlık, şarj döngüsü ve anlık akım bilgileri eklendi. Tahminin resmî servis testi olmadığı açıklanır.
+- **Canlı pil göstergesi:** Pil seviyesi ilerleme göstergesiyle canlı izlenir; düşük seviyelerde renk uyarısı verir ve bölüm göstergesiyle eşzamanlı güncellenir.
+- **Android 15/16 ekran uyumluluğu:** Kenardan kenara ekran düzeni ve sistem çubukları/ekran kesikleri için pencere boşlukları düzenlendi.
 
 ## 0.1.8 sürümündeki değişiklik
 - **Arka plan işlemleri:** Uygulama görünür değilken canlı sistem takibi durur; devam eden performans testi kesilir ve yarım sonuç geçmişe yazılmaz. GPU/CPU sorgularının eski sonuçları ekrana işlenmez; uygulamaya dönünce gerekli sorgular yeniden başlatılır.
@@ -72,4 +80,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.8 sürümü `main` dalında GitHub Actions çalıştırması **#119** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. Oluşturulan APK, Actions çalıştırmasının **Artifacts** bölümünde `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.8` adıyla bulunur. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
+**Derleme durumu:** 0.1.9 sürümü için ana dal derlemesi GitHub Actions **#123** üzerinde çalışıyor. Önceki geliştirme dalı derlemesi **#121** başarılıydı; ana dal doğrulaması tamamlandığında bu kayıt güncellenecektir.
