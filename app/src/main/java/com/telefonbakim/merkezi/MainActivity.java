@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
         } else report.append("Tahmini pil sağlığı: Kapasite verisi erişilebilir değil\n");
         long reportCycles = readSysfsValue("/sys/class/power_supply/battery/cycle_count",
                 "/sys/class/power_supply/Battery/cycle_count");
-        report.append("Şarj döngüsü: ").append(reportCycles >= 0 ? reportCycles
+        report.append("Şarj döngüsü: ").append(reportCycles >= 0 ? String.valueOf(reportCycles)
                 : "Üretici tarafından erişime açılmamış").append("\n");
         report.append("Not: Pil sağlığı kapasite verilerinden tahmin edilir; resmî servis testi değildir.\n");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
