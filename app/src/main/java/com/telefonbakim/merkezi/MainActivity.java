@@ -26,6 +26,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
@@ -38,12 +39,16 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private final int BG = Color.rgb(7,13,29), PANEL = Color.rgb(18,30,52);
     private final int MUTED = Color.rgb(157,177,205), WHITE = Color.rgb(242,248,255);
     private final int TEAL = Color.rgb(45,224,199), BLUE = Color.rgb(56,139,255);
     private LinearLayout root, content;
+    private ScrollView scroll;
+    private final Map<String, View> sectionTargets = new LinkedHashMap<>();
     private TextView cpuUsageValue;
 
     @Override public void onCreate(Bundle state) {
@@ -78,8 +83,11 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0,dp(5),0,0);
         hero.addView(subtitle);
 
-        ScrollView scroll = new ScrollView(this);
+        addSectionNavigation();
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setSmoothScrollingEnabled(true);
+        scroll.setVerticalScrollBarEnabled(false);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -111,6 +119,7 @@ public class MainActivity extends Activity {
         refresh.setBackground(card(TEAL,TEAL));
         refresh.setOnClickListener(v -> {
             content.removeAllViews();
+            sectionTargets.clear();
             buildContentAgain();
             refreshCpuUsage();
         });
@@ -122,6 +131,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildContentAgain() {
+        sectionTargets.clear();
         addSection("CİHAZ", "Model", Build.MANUFACTURER + " " + Build.MODEL,
                 "Üretici", Build.MANUFACTURER,
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
@@ -324,8 +334,47 @@ public class MainActivity extends Activity {
         addRow(panel,"Sensör listesi",names.length()==0 ? "Sensör bulunamadı" : names.toString());
     }
 
+    private void addSectionNavigation() {
+        HorizontalScrollView navigation = new HorizontalScrollView(this);
+        navigation.setHorizontalScrollBarEnabled(false);
+        navigation.setFillViewport(false);
+        LinearLayout.LayoutParams navParams = params(-1, dp(48), 0, 0, 0, dp(10));
+        root.addView(navigation, navParams);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        navigation.addView(chips, new HorizontalScrollView.LayoutParams(-2, -1));
+        String[][] items = {
+                {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
+                {"Depolama", "DEPOLAMA"}, {"Ekran", "EKRAN"}, {"Batarya", "BATARYA"},
+                {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}
+        };
+        for (String[] item : items) {
+            TextView chip = text(item[0], 12, WHITE, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(14), 0, dp(14), 0);
+            chip.setBackground(card(Color.rgb(23, 43, 68), Color.rgb(48, 77, 110)));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, dp(38));
+            cp.rightMargin = dp(8);
+            chips.addView(chip, cp);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setOnClickListener(v -> scrollToSection(item[1]));
+        }
+    }
+
+    private void scrollToSection(String heading) {
+        View target = sectionTargets.get(heading);
+        if (target == null || scroll == null) return;
+        target.post(() -> {
+            int destination = Math.max(0, target.getTop() - dp(8));
+            scroll.smoothScrollTo(0, destination);
+        });
+    }
+
     private LinearLayout panel(String heading) {
         LinearLayout box=new LinearLayout(this);
+        sectionTargets.put(heading, box);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14),dp(13),dp(14),dp(12));
         box.setBackground(card(PANEL,Color.rgb(39,65,98)));
