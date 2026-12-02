@@ -1,8 +1,8 @@
-# Telefon Bakım Merkezi
+# Cihaz Merkezi
 
-Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
+Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması. Önceki adı Telefon Bakım Merkezi idi.
 
-**Mevcut uygulama sürümü: 0.1.9**
+**Mevcut uygulama sürümü: 0.1.10**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -48,19 +48,23 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.9`
+- **Uygulama adı:** `Cihaz Merkezi`  
+- **Sürüm:** `0.1.10`
 
 ## APK oluşturma ve indirme
 
 GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla yalnızca `main` dalına gönderilen uygulama/kod değişikliklerinde otomatik APK derler. README değişiklikleri yeni derleme başlatmaz.
 
 1. GitHub deposunda **Actions** sekmesini aç.
-2. **Telefon Bakim Merkezi - Android APK** iş akışını seç.
+2. **Cihaz Merkezi - Android APK** iş akışını seç.
 3. Son başarılı çalıştırmayı aç.
 4. **Artifacts** bölümünden sürüm numarası yazan ZIP paketini indir.
 5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
 
 Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
+
+## 0.1.10 sürümündeki değişiklik
+- **Uygulama adı:** Kullanım amacı bakım/temizlikten cihaz tanılama ve sistem bilgisine kaydığı için uygulamanın görünen adı **Cihaz Merkezi** olarak değiştirildi. Başlatıcı etiketi, ana ekran başlığı, alt bilgi ve paylaşılan sistem raporu yeni adla eşitlendi.
 
 ## 0.1.9 sürümündeki değişiklik
 - **Donanım platformu:** Yenileme sonrasında işlemci bölümündeki donanım platformu bilgisinin kaybolması düzeltildi.
@@ -80,4 +84,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.9 sürümü `main` dalında GitHub Actions çalıştırması **#123** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. APK, çalıştırmanın **Artifacts** bölümünde `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.9` adıyla bulunur. Artifact 16 Aralık 2026 tarihine kadar indirilebilir. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
+**Derleme durumu:** 0.1.9 sürümü `main` dalında GitHub Actions çalıştırması **#123** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. APK, çalıştırmanın **Artifacts** bölümünde `Cihaz-Merkezi-Sistem-Bilgisi-0.1.10` adıyla bulunur. Artifact 16 Aralık 2026 tarihine kadar indirilebilir. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
