@@ -346,12 +346,24 @@ public class MainActivity extends Activity {
         ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
         if (am != null) am.getMemoryInfo(info);
         addCapacityPanel("BELLEK", info.totalMem, info.availMem, "RAM");
+        LinearLayout panel = sectionTargets.get("BELLEK") instanceof LinearLayout ?
+                (LinearLayout) sectionTargets.get("BELLEK") : null;
+        if (panel != null) addRow(panel, "Bellek uyarısı", info.lowMemory ? "Sistem düşük bellek bildiriyor" : "Normal");
     }
 
     private void addStoragePanel() {
         try {
             StatFs stats = new StatFs(Environment.getDataDirectory().getAbsolutePath());
             addCapacityPanel("DEPOLAMA", stats.getTotalBytes(), stats.getAvailableBytes(), "Dahili depolama");
+            LinearLayout panel = sectionTargets.get("DEPOLAMA") instanceof LinearLayout ?
+                    (LinearLayout) sectionTargets.get("DEPOLAMA") : null;
+            if (panel != null) {
+                long total = stats.getTotalBytes();
+                long available = stats.getAvailableBytes();
+                int usedPercent = total > 0 ? (int)(100L * (total - available) / total) : 0;
+                addRow(panel, "Depolama durumu", usedPercent >= 95 ? "Kritik derecede dolu" :
+                        usedPercent >= 85 ? "Alan azalıyor" : "Normal");
+            }
         } catch (Exception e) {
             LinearLayout panel = panel("DEPOLAMA");
             addRow(panel, "Dahili depolama", "Erişilemiyor");
