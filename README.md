@@ -52,7 +52,7 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 
 ## APK oluşturma ve indirme
 
-GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalına gönderilen değişikliklerde APK derler.
+GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalına gönderilen değişikliklerde otomatik APK derler. Geliştirme dallarında derleme, Actions ekranından **Run workflow** ile elle başlatılabilir.
 
 1. GitHub deposunda **Actions** sekmesini aç.
 2. **Telefon Bakim Merkezi - Android APK** iş akışını seç.
@@ -72,4 +72,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.8 kaynak değişiklikleri geliştirme dalında bekliyor; APK henüz derlenmedi. Lint, APK derleme ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
+**Derleme durumu:** 0.1.8 sürümü `gelistirme-arka-plan-0.1.8` dalında GitHub Actions çalıştırması **#116** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. Oluşturulan APK, Actions çalıştırmasının **Artifacts** bölümünde `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.8` adıyla bulunur. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
