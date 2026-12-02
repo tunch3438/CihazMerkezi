@@ -1,26 +1,18 @@
 plugins { id 'com.android.application' }
 
 android {
-    buildFeatures { aidl true }
     namespace 'com.telefonbakim.merkezi'
     compileSdk 35
+
     defaultConfig {
         applicationId 'com.telefonbakim.merkezi'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '0.3.2'
+        versionCode 1
+        versionName '0.1.0'
     }
 }
 
 dependencies {
-    implementation 'androidx.annotation:annotation:1.9.1'
     implementation 'androidx.core:core:1.15.0'
-    implementation 'dev.rikka.shizuku:api:13.1.5'
-    implementation 'dev.rikka.shizuku:provider:13.1.5'
-}
-
-
-tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-    options.compilerArgs += ['-Xlint:deprecation']
 }
