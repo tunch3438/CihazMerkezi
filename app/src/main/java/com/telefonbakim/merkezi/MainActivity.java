@@ -240,7 +240,19 @@ public class MainActivity extends Activity {
         animateIn(card,parent.getChildCount()-1);
     }
 
-    private void addCpuInfo(LinearLayout parent) {\n        LinearLayout card=column();card.setPadding(dp(15),dp(12),dp(15),dp(12));\n        card.setBackground(rounded(PANEL,Color.rgb(35,55,82),15));\n        parent.addView(card,params(-1,-2,0,0,0,dp(8)));\n        card.addView(text("Anlık CPU kullanımı",10,MUTED,false));\n        TextView value=text("Ölçülüyor…",14,WHITE,true);\n        card.addView(value,params(-1,-2,dp(4),0,0,0));\n        animateIn(card,parent.getChildCount()-1);\n        new Thread(()->{String result=measureCpu();runOnUiThread(()->value.setText(result));},"cpu-sample").start();\n    }\n\n    private void info(LinearLayout parent,String label,String value) {
+    private void addCpuInfo(LinearLayout parent) {
+        LinearLayout card=column();
+        card.setPadding(dp(15),dp(12),dp(15),dp(12));
+        card.setBackground(rounded(PANEL,Color.rgb(35,55,82),15));
+        parent.addView(card,params(-1,-2,0,0,0,dp(8)));
+        card.addView(text("Anlık CPU kullanımı",10,MUTED,false));
+        TextView value=text("Ölçülüyor…",14,WHITE,true);
+        card.addView(value,params(-1,-2,dp(4),0,0,0));
+        animateIn(card,parent.getChildCount()-1);
+        new Thread(()->{String result=measureCpu();runOnUiThread(()->value.setText(result));},"cpu-sample").start();
+    }
+
+    private void info(LinearLayout parent,String label,String value) {
         LinearLayout card=column();card.setPadding(dp(15),dp(12),dp(15),dp(12));
         card.setBackground(rounded(PANEL,Color.rgb(35,55,82),15));
         parent.addView(card,params(-1,-2,0,0,0,dp(8)));
