@@ -89,7 +89,11 @@ public class MainActivity extends Activity {
         brand.addView(text("TELEFON BAKIM MERKEZİ",11,WHITE,true));
         brand.addView(text("AKILLI SİSTEM PANELİ",9,MUTED,false));
         top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView live=text("●  CANLI",10,TEAL,true);
+        TextView live=text("●  CANLI  ↻",10,TEAL,true);
+        live.setPadding(dp(10),dp(7),dp(10),dp(7));
+        live.setBackground(rounded(Color.rgb(15,43,57),Color.rgb(37,92,99),14));
+        live.setContentDescription("Cihaz bilgilerini yenile");
+        live.setOnClickListener(v->showHome(true));
         top.addView(live);
         body.addView(top,params(-1,-2,0,0,0,dp(22)));
 
