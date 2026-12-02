@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     private final Map<String, View> sectionTargets = new LinkedHashMap<>();
     private String pinnedSection = null;
     private int returnScrollY = 0;
-    private TextView cpuUsageValue, liveCpuText, liveRamText, liveBatteryText, liveTempText;
+    private TextView cpuUsageValue, liveCpuText, liveRamText, liveBatteryText, liveBatteryStateText, liveBatteryTempText, liveTempText;
     private ProgressBar liveCpuBar, liveRamBar;
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private volatile boolean liveMonitoring = false;
@@ -379,6 +379,10 @@ public class MainActivity extends Activity {
         addLiveMetric(panel, "Kullanılan RAM", liveRamText, liveRamBar);
         liveBatteryText = text("Ölçülüyor…", 15, TEAL, true);
         addLiveMetric(panel, "Batarya seviyesi", liveBatteryText, null);
+        liveBatteryStateText = text("Ölçülüyor…", 13, WHITE, true);
+        addLiveMetric(panel, "Şarj durumu", liveBatteryStateText, null);
+        liveBatteryTempText = text("Ölçülüyor…", 13, WHITE, true);
+        addLiveMetric(panel, "Batarya sıcaklığı", liveBatteryTempText, null);
         liveTempText = text("Ölçülüyor…", 15, TEAL, true);
         addLiveMetric(panel, "İşlemci / SoC sıcaklığı", liveTempText, null);
         TextView note = text("Değerler yaklaşık 2 saniyede bir yenilenir. GPU yükü Android tarafından her cihazda uygulamalara açılmadığı için burada gösterilmez.", 10, MUTED, false);
@@ -422,11 +426,17 @@ public class MainActivity extends Activity {
                 int ramPercent = memory.totalMem > 0 ? (int) Math.round(100d * (memory.totalMem - memory.availMem) / memory.totalMem) : -1;
                 Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 int batteryPercent = -1;
+                int batteryStatus = -1;
+                int batteryTemp = -1;
                 if (battery != null) {
                     int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
                     int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
                     if (level >= 0 && scale > 0) batteryPercent = level * 100 / scale;
+                    batteryStatus = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                    batteryTemp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
                 }
+                final int chargeStatus = batteryStatus;
+                final int chargeTemp = batteryTemp;
                 String temperature = readSocTemperature();
                 final int ram = ramPercent;
                 final int batteryLevel = batteryPercent;
@@ -439,6 +449,8 @@ public class MainActivity extends Activity {
                     liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(usedRam) + " / " + formatBytes(totalRam) : "Erişilemiyor");
                     if (ram >= 0) liveRamBar.setProgress(ram);
                     liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
+                    liveBatteryStateText.setText(chargeStatus == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : chargeStatus == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor");
+                    liveBatteryTempText.setText(chargeTemp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", chargeTemp / 10f) : "Erişilemiyor");
                     liveTempText.setText(temperature);
                     if (cpuUsageValue != null) cpuUsageValue.setText(cpu);
                 });
