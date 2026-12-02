@@ -177,6 +177,7 @@ public class MainActivity extends Activity {
 
     private void addReportPanel() {
         LinearLayout panel = panel("SİSTEM RAPORU");
+        addDescription(panel, "Cihazındaki temel sistem bilgilerini tek bir raporda toplar; raporu başka bir uygulamayla paylaşabilirsin.");
         addRow(panel, "Rapor içeriği", "Cihaz, Android, işlemci, RAM, depolama, ekran, batarya ve sensör bilgileri.");
         Button share = new Button(this);
         share.setText("Sistem raporunu paylaş");
@@ -221,6 +222,7 @@ public class MainActivity extends Activity {
     private TextView cpuBenchText, ramBenchText, diskBenchText, scoreBenchText, historyBenchText;
     private void addPerformancePanel() {
         LinearLayout panel = panel("PERFORMANS");
+        addDescription(panel, "İşlemci, RAM ve depolama üzerinde kısa testler yaparak cihazın mevcut performansını ölçer. Sonuçlar yalnızca bu uygulama içindeki yaklaşık ölçümlerdir.");
         cpuBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "CPU testi", cpuBenchText);
         ramBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "RAM testi", ramBenchText);
         diskBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "Depolama yazma testi", diskBenchText);
@@ -284,6 +286,7 @@ public class MainActivity extends Activity {
 
     private void addScreenPanel() {
         LinearLayout panel = panel("EKRAN");
+        addDescription(panel, "Ekran çözünürlüğünü, piksel yoğunluğunu ve yönünü gösterir; renk ve dokunmatik testleriyle ekranı kontrol etmene yardımcı olur.");
         addRow(panel, "Çözünürlük", screenResolution());
         DisplayMetrics metrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
@@ -372,6 +375,7 @@ public class MainActivity extends Activity {
 
     private void addCapacityPanel(String heading, long total, long available, String label) {
         LinearLayout panel = panel(heading);
+        addDescription(panel, "Cihazın " + ("RAM".equals(label) ? "bellek kapasitesini ve kullanımını" : "dahili depolama kapasitesini ve boş alanını") + " gösterir; doluluk çubuğu alanın ne kadarının kullanıldığını belirtir.");
         if (total <= 0 || available < 0) { addRow(panel, label, "Erişilemiyor"); return; }
         long used = Math.max(0, total - available);
         int percent = (int) Math.max(0, Math.min(100, Math.round(100d * used / total)));
@@ -387,6 +391,7 @@ public class MainActivity extends Activity {
     }
     private void addLiveMonitorSection() {
         LinearLayout panel = panel("CANLI İZLEME");
+        addDescription(panel, "İşlemci, RAM ve batarya gibi temel değerleri yaklaşık iki saniyede bir yenileyerek cihazın anlık durumunu gösterir.");
         liveCpuText = text("Ölçülüyor…", 15, TEAL, true);
         liveCpuBar = liveBar();
         addLiveMetric(panel, "İşlemci kullanımı", liveCpuText, liveCpuBar);
@@ -516,11 +521,13 @@ public class MainActivity extends Activity {
     }
     private void addSection(String name, String... pairs) {
         LinearLayout panel = panel(name);
+        addDescription(panel, sectionDescription(name));
         for (int i=0;i+1<pairs.length;i+=2) addRow(panel,pairs[i],pairs[i+1]);
     }
 
     private void addBatterySection() {
         LinearLayout panel = panel("BATARYA");
+        addDescription(panel, "Şarj seviyesini, sıcaklığı, güç kaynağını ve cihazın erişime açtığı pil kapasitesi bilgilerini gösterir. Pil sağlığı değeri erişilebilen kapasite verilerinden tahmin edilir.");
         Intent battery = registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery == null) {
             addRow(panel,"Batarya bilgisi","Erişilemiyor");
@@ -679,6 +686,7 @@ public class MainActivity extends Activity {
 
     private void addThermalSection() {
         LinearLayout panel=panel("SİSTEM DURUMU");
+        addDescription(panel, "Cihazın ısıl durumunu, işlemci sıcaklığını, güç tasarrufu ayarını ve erişilebilen grafik bilgilerini gösterir.");
         if (Build.VERSION.SDK_INT >= 29) {
             PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
             if (pm != null) {
@@ -699,6 +707,7 @@ public class MainActivity extends Activity {
 
     private void addSensorsSection() {
         LinearLayout panel=panel("SENSÖRLER");
+        addDescription(panel, "Telefonunda bulunan sensörleri listeler. Canlı test ile ivmeölçer, jiroskop, yakınlık ve diğer desteklenen sensörlerin tepkisini kontrol edebilirsin.");
         SensorManager sm=(SensorManager)getSystemService(SENSOR_SERVICE);
         if(sm==null){addRow(panel,"Sensörler","Erişilemiyor");return;}
         List<Sensor> sensors=sm.getSensorList(Sensor.TYPE_ALL);
@@ -815,6 +824,21 @@ public class MainActivity extends Activity {
             chip.setTextColor(selected ? Color.rgb(7, 20, 35) : WHITE);
             chip.setBackground(card(selected ? TEAL : Color.rgb(23, 43, 68),
                     selected ? TEAL : Color.rgb(48, 77, 110)));
+        }
+    }
+
+    private void addDescription(LinearLayout panel, String description) {
+        TextView detail = text(description, 11, MUTED, false);
+        detail.setLineSpacing(dp(2), 1.0f);
+        detail.setPadding(0, 0, 0, dp(9));
+        panel.addView(detail);
+    }
+
+    private String sectionDescription(String name) {
+        switch (name) {
+            case "CİHAZ": return "Telefonunun modelini, üreticisini ve Android sürümünü gösterir.";
+            case "İŞLEMCİ": return "Cihazın işlemci (SoC) modelini, desteklenen mimariyi ve kullanılabilir işlemci çekirdeği sayısını gösterir.";
+            default: return "Bu bölüm, cihazına ait ilgili sistem bilgilerini görüntüler.";
         }
     }
 
