@@ -1,7 +1,5 @@
 package com.telefonbakim.merkezi;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.util.regex.Pattern;
 import java.util.concurrent.TimeUnit;
 
@@ -18,21 +16,16 @@ public final class CacheUserService extends ICacheService.Stub {
         try {
             process = new ProcessBuilder("pm", "clear", "--cache-only", packageName)
                     .redirectErrorStream(true).start();
+            // Only the exit status is needed. Close the pipes to avoid a full stdout buffer blocking waitFor.
+            process.getInputStream().close();
+            process.getErrorStream().close();
             if (!process.waitFor(60, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 return "ERR:İşlem zaman aşımına uğradı";
             }
-            StringBuilder output = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    if (output.length() > 0) output.append('\n');
-                    output.append(line);
-                }
-            }
             int exitCode = process.exitValue();
-            if (exitCode == 0) return "OK:" + output;
-            return "ERR:" + output;
+            if (exitCode == 0) return "OK:Komut başarıyla tamamlandı";
+            return "ERR:Komut çıkış kodu " + exitCode;
         } catch (Exception e) {
             return "ERR:" + e.getClass().getSimpleName() + ":" + e.getMessage();
         } finally {
