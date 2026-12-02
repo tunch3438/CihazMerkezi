@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private LinearLayout page;
     private TextView cpuValue;
     private int pageIndex=0;
+    private LinearLayout activeDetail;
+    private String activeSection=null;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -105,49 +107,25 @@ public class MainActivity extends Activity {
         LinearLayout row1=new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         body.addView(row1,params(-1,-2,0,0,0,dp(10)));
-        addMetric(row1,"BELLEK",availableRamShort(),"Kullanılabilir RAM","◫",BLUE,()->showDetail("BELLEK"));
-        addMetric(row1,"DEPOLAMA",storageFreeShort(),"Boş dahili alan","▤",TEAL,()->showDetail("DEPOLAMA"));
+        addMetric(row1,"BELLEK",availableRamShort(),"Kullanılabilir RAM","◫",BLUE,()->{});
+        addMetric(row1,"DEPOLAMA",storageFreeShort(),"Boş dahili alan","▤",TEAL,()->{});
         LinearLayout row2=new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         body.addView(row2,params(-1,-2,0,0,0,dp(18)));
-        addMetric(row2,"İŞLEMCİ",cpuSummary(),"CPU durumu","⌁",Color.rgb(173,133,255),()->showDetail("İŞLEMCİ"));
-        addMetric(row2,"EKRAN",screenRefresh(),"Yenileme hızı","▣",Color.rgb(255,177,94),()->showDetail("EKRAN"));
+        addMetric(row2,"İŞLEMCİ",cpuSummary(),"CPU durumu","⌁",Color.rgb(173,133,255),()->{});
+        addMetric(row2,"EKRAN",screenRefresh(),"Yenileme hızı","▣",Color.rgb(255,177,94),()->{});
 
         body.addView(text("DONANIM VE SİSTEM",10,MUTED,true),params(-1,-2,0,0,0,dp(10)));
-        addNavigationCard(body,"Batarya","Şarj, sıcaklık ve pil durumu","ϟ",TEAL,()->showDetail("BATARYA"));
-        addNavigationCard(body,"İşlemci","SoC, mimari ve çekirdek bilgileri","⌁",Color.rgb(173,133,255),()->showDetail("İŞLEMCİ"));
-        addNavigationCard(body,"Bellek ve depolama","RAM ve dahili alan kullanımı","▤",BLUE,()->showDetail("BELLEK"));
-        addNavigationCard(body,"Ekran","Çözünürlük ve yenileme hızı","▣",Color.rgb(255,177,94),()->showDetail("EKRAN"));
-        addNavigationCard(body,"Sistem durumu","Termal durum ve CPU kullanımı","◉",TEAL,()->showDetail("SİSTEM"));
-        addNavigationCard(body,"Sensörler","Cihazdaki algılanan sensörler","⌖",BLUE,()->showDetail("SENSÖRLER"));
+        addNavigationCard(body,"Batarya","Şarj, sıcaklık ve pil durumu","ϟ",TEAL,"BATARYA");
+        addNavigationCard(body,"İşlemci","SoC, mimari ve çekirdek bilgileri","⌁",Color.rgb(173,133,255),"İŞLEMCİ");
+        addNavigationCard(body,"Bellek ve depolama","RAM ve dahili alan kullanımı","▤",BLUE,"BELLEK");
+        addNavigationCard(body,"Ekran","Çözünürlük ve yenileme hızı","▣",Color.rgb(255,177,94),"EKRAN");
+        addNavigationCard(body,"Sistem durumu","Termal durum ve CPU kullanımı","◉",TEAL,"SİSTEM");
+        addNavigationCard(body,"Sensörler","Cihazdaki algılanan sensörler","⌖",BLUE,"SENSÖRLER");
         TextView footer=text("ÇEVRİMDIŞI  •  REKLAMSIZ  •  ROOT GEREKTİRMEZ",9,MUTED,true);
         footer.setGravity(Gravity.CENTER);
         body.addView(footer,params(-1,-2,dp(15),0,0,dp(10)));
         swap(screen,animate);
-    }
-
-    private void showDetail(String section) {
-        pageIndex++;
-        LinearLayout screen=screen();
-        LinearLayout header=new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(18),dp(15),dp(18),dp(12));
-        TextView back=text("‹",34,TEAL,true);
-        back.setGravity(Gravity.CENTER);
-        header.addView(back,params(dp(42),dp(45),0,0,dp(10),0));
-        back.setOnClickListener(v->showHome(true));
-        LinearLayout titles=column();
-        titles.addView(text(section,18,WHITE,true));
-        titles.addView(text("CİHAZ VERİLERİ",9,MUTED,true));
-        header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-        screen.addView(header);
-        ScrollView scroll=new ScrollView(this);
-        screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout body=column();
-        body.setPadding(dp(18),dp(8),dp(18),dp(24));
-        scroll.addView(body);
-        addDetailContent(body,section);
-        swap(screen,true);
     }
 
     private void addDetailContent(LinearLayout body,String s) {
@@ -227,17 +205,59 @@ public class MainActivity extends Activity {
         animateIn(card,row.getChildCount()-1);
     }
 
-    private void addNavigationCard(LinearLayout parent,String title,String desc,String symbol,int accent,Runnable action) {
-        LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(13),dp(14),dp(13));
+    private void addNavigationCard(LinearLayout parent,String title,String desc,String symbol,int accent,String section) {
+        LinearLayout wrapper=column();
+        parent.addView(wrapper,params(-1,-2,0,0,0,dp(9)));
+        LinearLayout card=new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14),dp(13),dp(14),dp(13));
         card.setBackground(rounded(PANEL,Color.rgb(37,58,86),17));
-        parent.addView(card,params(-1,-2,0,0,0,dp(9)));
-        TextView ico=text(symbol,23,accent,true);ico.setGravity(Gravity.CENTER);
+        wrapper.addView(card,params(-1,-2,0,0,0,0));
+        TextView ico=text(symbol,23,accent,true);
+        ico.setGravity(Gravity.CENTER);
         card.addView(ico,params(dp(42),dp(42),0,0,dp(12),0));
-        LinearLayout labels=column();labels.addView(text(title,14,WHITE,true));labels.addView(text(desc,10,MUTED,false));
+        LinearLayout labels=column();
+        labels.addView(text(title,14,WHITE,true));
+        labels.addView(text(desc,10,MUTED,false));
         card.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        card.addView(text("›",27,MUTED,false));
-        card.setOnClickListener(v->action.run());card.setForeground(ripple());
-        animateIn(card,parent.getChildCount()-1);
+        TextView arrow=text("⌄",22,MUTED,true);
+        card.addView(arrow);
+        LinearLayout detail=column();
+        detail.setVisibility(View.GONE);
+        detail.setAlpha(0f);
+        detail.setPadding(dp(10),dp(12),dp(10),dp(4));
+        detail.setBackground(rounded(Color.rgb(12,23,42),Color.rgb(35,55,82),16));
+        LinearLayout.LayoutParams detailParams=params(-1,-2,dp(7),0,0,0);
+        wrapper.addView(detail,detailParams);
+        card.setOnClickListener(v->{
+            if(activeDetail==detail){
+                detail.animate().alpha(0f).translationY(-dp(8)).setDuration(170).withEndAction(()->{
+                    detail.setVisibility(View.GONE);
+                    detail.setTranslationY(0);
+                }).start();
+                arrow.setText("⌄");
+                activeDetail=null;
+                activeSection=null;
+                return;
+            }
+            if(activeDetail!=null){
+                activeDetail.setVisibility(View.GONE);
+                activeDetail.setAlpha(0f);
+                activeDetail.setTranslationY(0);
+            }
+            activeDetail=detail;
+            activeSection=section;
+            detail.removeAllViews();
+            addDetailContent(detail,section);
+            detail.setVisibility(View.VISIBLE);
+            detail.setAlpha(0f);
+            detail.setTranslationY(dp(12));
+            detail.animate().alpha(1f).translationY(0).setDuration(240)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+            arrow.setText("⌃");
+        });
+        card.setForeground(ripple());
+        animateIn(wrapper,parent.getChildCount()-1);
     }
 
     private void addCpuInfo(LinearLayout parent) {
