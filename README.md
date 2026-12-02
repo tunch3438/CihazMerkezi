@@ -1,40 +1,51 @@
 # Telefon Bakım Merkezi
 
-Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android sistem bilgisi uygulaması.
+Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-## Sürüm 0.1.0
+**Mevcut uygulama sürümü: 0.1.0**
 
-Uygulama yalnızca cihaz ve sistem bilgilerini görüntüler. Root, Shizuku veya internet bağlantısı istemez.
+Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
-### Görüntülenen bilgiler
+## Uygulamadaki bölümler
 
-- **Cihaz:** üretici, model, Android sürümü ve yapı numarası.
-- **İşlemci:** Android'in bildirdiği SoC adı, işlemci mimarisi ve çekirdek sayısı.
-- **Bellek:** toplam ve kullanılabilir RAM.
-- **Depolama:** dahili depolamanın toplam ve kullanılabilir alanı.
-- **Ekran:** çözünürlük ve yenileme hızı.
-- **Batarya:** şarj seviyesi, şarj durumu, Android'in bildirdiği pil durumu, sıcaklık, voltaj, teknoloji ve erişilebilen anlık akım.
-- **Sistem:** erişilebilen termal durum ve yaklaşık anlık CPU kullanımı.
-- **Sensörler:** cihazın Android'e bildirdiği sensörlerin listesi.
+| Bölüm | Ne işe yarar? |
+|---|---|
+| **Canlı İzleme** | CPU kullanımı, RAM doluluk oranı, batarya seviyesi ve sıcaklığı gibi erişilebilen değerleri canlı olarak yeniler. |
+| **Cihaz** | Telefonun üreticisini, modelini, Android sürümünü ve yapı bilgilerini gösterir. |
+| **İşlemci** | SoC/işlemci adını, mimariyi ve çekirdek sayısını görüntüler. Erişilebilen işlemci sıcaklığını da gösterebilir. |
+| **Bellek** | Toplam, kullanılan ve kullanılabilir RAM miktarını; bellek doluluk göstergesiyle birlikte sunar. |
+| **Depolama** | Dahili depolamanın toplam, kullanılan ve boş alanını gösterir. Alan kullanımına göre bilgilendirme yapar. |
+| **Ekran** | Ekran çözünürlüğü, DPI ve yoğunluk bilgilerini gösterir. Renk ve dokunmatik testleri içerir. |
+| **Batarya** | Şarj yüzdesi ve durumu, sıcaklık, voltaj, teknoloji, güç kaynağı ve Android'in sağladığı diğer pil bilgilerini gösterir. Cihaz izin veriyorsa pil kapasitesi/sağlık tahmini ve şarj döngüsü bilgilerini de okuyabilir. |
+| **Sistem Durumu** | Android termal durumunu, erişilebilen sıcaklık bilgisini, CPU kullanımını ve güç tasarrufu modunu gösterir. |
+| **Sensörler** | Telefonda Android tarafından tanınan sensörleri listeler. Desteklenen sensörler için canlı değer testi sunar. |
+| **Performans** | İşlemci, RAM ve geçici dosya yazma işlemlerinden oluşan yerel testler yapar; sonuçları ve son test geçmişini gösterir. Puanlar cihazlar arası kesin kıyaslama değildir. |
+| **Sistem Raporu** | Cihaz ve sistem hakkında erişilebilen bilgileri tek bir metin raporunda toplar ve paylaşmaya imkân verir. |
 
-Android'in veya üreticinin uygulamalara açmadığı GPU modeli, pil sağlığı yüzdesi ve şarj döngüsü gibi değerler tahmin edilmez; erişilemediği açıkça belirtilir.
+## Veri doğruluğu ve gizlilik
+
+- Uygulama donanım bilgilerini Android'in ve cihaz üreticisinin sunduğu arayüzlerden okur.
+- Android veya üretici tarafından erişime kapatılan değerler tahmin edilmez; erişilemiyorsa bu açıkça belirtilir.
+- GPU yükü, pil sağlığı yüzdesi veya şarj döngüsü gibi bilgiler her telefonda erişilebilir olmayabilir.
+- Canlı izleme uygulama ekrandayken çalışır; uygulama arka plana geçtiğinde gereksiz ölçümler durdurulur.
+- Uygulama root veya Shizuku gerektirmez.
 
 ## Teknik bilgiler
 
-- Dil: Java
-- Minimum Android: Android 8.0 (API 26)
-- Derleme hedefi: Android SDK 35
-- Uygulama kimliği: `com.telefonbakim.merkezi`
-- Sürüm: `0.1.0`
+- **Dil:** Java
+- **Minimum Android:** Android 8.0 (API 26)
+- **Derleme hedefi:** Android SDK 35
+- **Uygulama kimliği:** `com.telefonbakim.merkezi`
+- **Sürüm:** `0.1.0`
 
-## APK oluşturma
+## APK oluşturma ve indirme
 
-GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla bu dalda APK üretir.
+GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalına gönderilen değişikliklerde APK derler.
 
 1. GitHub deposunda **Actions** sekmesini aç.
-2. **Android APK** iş akışını seç.
-3. **Run workflow** ile derlemeyi başlat.
-4. İşlem tamamlanınca **Artifacts** bölümünden `Telefon-Bakim-Merkezi-sistem-bilgisi-0.1.0` paketini indir.
+2. **Telefon Bakim Merkezi - Android APK** iş akışını seç.
+3. Son başarılı çalıştırmayı aç.
+4. **Artifacts** bölümünden sürüm numarası yazan ZIP paketini indir.
 5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
 
-APK, gerçek telefonda ayrıca test edilmelidir. Gösterilen bazı donanım bilgileri cihaz üreticisinin Android'e sağladığı verilere bağlıdır.
+Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
