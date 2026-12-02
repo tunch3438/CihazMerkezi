@@ -160,14 +160,14 @@ En güncel APK, GitHub Actions başarılı bir derleme tamamladığında **Artif
 
 | Kontrol | Sonuç |
 |---|---|
-| Sürüm | 0.1.11 |
-| GitHub Actions çalıştırması | [#131](https://github.com/tunch3438/CihazMerkezi/actions/runs/46899434773) |
+| Sürüm | 0.1.12 |
+| GitHub Actions çalıştırması | [#133](https://github.com/tunch3438/CihazMerkezi/actions/runs/46899825336) |
 | Lint ve APK derleme | Başarılı |
 | APK dosyası doğrulama | Başarılı |
 | Artifact yükleme | Başarılı |
-| Artifact adı | `Cihaz-Merkezi-Sistem-Bilgisi-0.1.11` |
+| Artifact adı | `Cihaz-Merkezi-Sistem-Bilgisi-0.1.12` |
 
-**Önemli:** Otomatik derleme ve dosya doğrulaması, uygulamanın her Android cihazında fiziksel olarak test edildiği anlamına gelmez.
+**Önemli:** Otomatik derleme ve dosya doğrulaması, uygulamanın her Android cihazında fiziksel olarak test edildiği anlamına gelmez. Bu sürüm için gerçek cihaz üzerinde kullanım testi henüz yapılmadı.
 
 ## 🛠️ Geliştirme ve derleme
 
