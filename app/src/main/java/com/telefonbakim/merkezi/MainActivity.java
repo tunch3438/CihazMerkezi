@@ -165,8 +165,74 @@ public class MainActivity extends Activity {
             int current = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
             addRow(panel,"Anlık akım",current == Integer.MIN_VALUE ? "Erişilemiyor" : String.format(Locale.getDefault(),"%.0f mA",Math.abs(current)/1000f));
         }
-        addRow(panel,"Pil sağlığı yüzdesi","Android standart API ile sunulmuyor");
-        addRow(panel,"Şarj döngüsü","Cihaz tarafından erişime açılmamış olabilir");
+        long full = readSysfsValue(
+                "/sys/class/power_supply/battery/charge_full",
+                "/sys/class/power_supply/Battery/charge_full");
+        long design = readSysfsValue(
+                "/sys/class/power_supply/battery/charge_full_design",
+                "/sys/class/power_supply/Battery/charge_full_design");
+        if (full > 0) addRow(panel,"Tam dolum kapasitesi",String.format(Locale.getDefault(),"%.0f mAh",full/1000f));
+        else {
+            long energyFull = readSysfsValue("/sys/class/power_supply/battery/energy_full");
+            if (energyFull > 0) addRow(panel,"Tam dolum enerjisi",String.format(Locale.getDefault(),"%.2f Wh",energyFull/1000000f));
+            else addRow(panel,"Tam dolum kapasitesi","Üretici tarafından erişime açılmamış");
+        }
+        if (design > 0) addRow(panel,"Tasarım kapasitesi",String.format(Locale.getDefault(),"%.0f mAh",design/1000f));
+        else {
+            long energyDesign = readSysfsValue("/sys/class/power_supply/battery/energy_full_design");
+            if (energyDesign > 0) addRow(panel,"Tasarım enerjisi",String.format(Locale.getDefault(),"%.2f Wh",energyDesign/1000000f));
+            else addRow(panel,"Tasarım kapasitesi","Üretici tarafından erişime açılmamış");
+        }
+        if (full > 0 && design > 0) {
+            double healthPercent = Math.min(100d,100d*full/design);
+            addRow(panel,"Tahmini pil sağlığı",String.format(Locale.getDefault(),"%.1f%%",healthPercent));
+        } else addRow(panel,"Tahmini pil sağlığı","Kapasite verisi erişilebilir değil");
+        long cycles = readSysfsValue(
+                "/sys/class/power_supply/battery/cycle_count",
+                "/sys/class/power_supply/Battery/cycle_count");
+        addRow(panel,"Şarj döngüsü",cycles >= 0 ? (cycles > 0 ? String.valueOf(cycles) : "0") : "Üretici tarafından erişime açılmamış");
+    }
+
+    private long readSysfsValue(String... paths) {
+        for (String path : paths) {
+            try {
+                BufferedReader reader = new BufferedReader(new FileReader(path));
+                String line = reader.readLine();
+                reader.close();
+                if (line != null) return Long.parseLong(line.trim());
+            } catch (Exception ignored) { }
+        }
+        return -1;
+    }
+
+    private String readSocTemperature() {
+        try {
+            java.io.File thermal = new java.io.File("/sys/class/thermal");
+            java.io.File[] zones = thermal.listFiles();
+            if (zones == null) return "Üretici tarafından erişime açılmamış";
+            double hottest = -1;
+            for (java.io.File zone : zones) {
+                if (!zone.getName().startsWith("thermal_zone")) continue;
+                String type = "";
+                try {
+                    BufferedReader tr = new BufferedReader(new FileReader(new java.io.File(zone,"type")));
+                    type = tr.readLine();
+                    tr.close();
+                } catch (Exception ignored) { }
+                if (type == null) continue;
+                String lower = type.toLowerCase(Locale.ROOT);
+                if (!(lower.contains("cpu") || lower.contains("soc") || lower.contains("ap") ||
+                        lower.contains("cluster") || lower.contains("tsens"))) continue;
+                long raw = readSysfsValue(new java.io.File(zone,"temp").getAbsolutePath());
+                if (raw <= 0) continue;
+                double celsius = raw > 1000 ? raw / 1000d : raw;
+                if (celsius > 0 && celsius < 130) hottest = Math.max(hottest,celsius);
+            }
+            return hottest > 0 ? String.format(Locale.getDefault(),"%.1f °C",hottest) :
+                    "Üretici tarafından erişime açılmamış";
+        } catch (Exception e) {
+            return "Erişilemiyor";
+        }
     }
 
     private String batteryHealth(int h) {
@@ -191,6 +257,7 @@ public class MainActivity extends Activity {
                 addRow(panel,"Termal durum",t>=0 && t<names.length ? names[t] : "Bilinmiyor");
             }
         } else addRow(panel,"Termal durum","Bu Android sürümünde sunulmuyor");
+        addRow(panel,"İşlemci / SoC sıcaklığı",readSocTemperature());
         cpuUsageValue=text("Ölçülüyor…",13,TEAL,true);
         addRowView(panel,"Anlık CPU kullanımı",cpuUsageValue);
         addRow(panel,"GPU modeli","Android standart API ile doğrudan sunulmuyor");
