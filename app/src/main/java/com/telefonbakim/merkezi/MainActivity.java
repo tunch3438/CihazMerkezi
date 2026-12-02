@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private TextView cpuValue;
     private int pageIndex=0;
     private LinearLayout activeDetail;
+    private TextView activeArrow;
     private String activeSection=null;
 
     @Override public void onCreate(Bundle state) {
@@ -118,7 +119,8 @@ public class MainActivity extends Activity {
         body.addView(text("DONANIM VE SİSTEM",10,MUTED,true),params(-1,-2,0,0,0,dp(10)));
         addNavigationCard(body,"Batarya","Şarj, sıcaklık ve pil durumu","ϟ",TEAL,"BATARYA");
         addNavigationCard(body,"İşlemci","SoC, mimari ve çekirdek bilgileri","⌁",Color.rgb(173,133,255),"İŞLEMCİ");
-        addNavigationCard(body,"Bellek ve depolama","RAM ve dahili alan kullanımı","▤",BLUE,"BELLEK");
+        addNavigationCard(body,"Bellek","RAM kullanım bilgileri","▤",BLUE,"BELLEK");
+        addNavigationCard(body,"Depolama","Dahili alan kullanım bilgileri","▤",TEAL,"DEPOLAMA");
         addNavigationCard(body,"Ekran","Çözünürlük ve yenileme hızı","▣",Color.rgb(255,177,94),"EKRAN");
         addNavigationCard(body,"Sistem durumu","Termal durum ve CPU kullanımı","◉",TEAL,"SİSTEM");
         addNavigationCard(body,"Sensörler","Cihazdaki algılanan sensörler","⌖",BLUE,"SENSÖRLER");
@@ -237,15 +239,18 @@ public class MainActivity extends Activity {
                 }).start();
                 arrow.setText("⌄");
                 activeDetail=null;
+                activeArrow=null;
                 activeSection=null;
                 return;
             }
             if(activeDetail!=null){
                 activeDetail.setVisibility(View.GONE);
+                if(activeArrow!=null) activeArrow.setText("⌄");
                 activeDetail.setAlpha(0f);
                 activeDetail.setTranslationY(0);
             }
             activeDetail=detail;
+            activeArrow=arrow;
             activeSection=section;
             detail.removeAllViews();
             addDetailContent(detail,section);
