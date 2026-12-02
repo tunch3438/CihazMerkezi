@@ -22,6 +22,18 @@ Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sens
 | **Performans** | İşlemci, RAM ve geçici dosya yazma işlemlerinden oluşan yerel testler yapar; sonuçları ve son test geçmişini gösterir. Puanlar cihazlar arası kesin kıyaslama değildir. |
 | **Sistem Raporu** | Cihaz ve sistem hakkında erişilebilen bilgileri tek bir metin raporunda toplar ve paylaşmaya imkân verir. |
 
+## Geliştirme kontrol listesi
+
+Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
+
+- [x] **Yenileme davranışı:** Yenilemede bölüm seçiminin rengini, dikey kaydırma konumunu, yatay menü konumunu ve sabitleme dönüş konumunu sıfırla.
+- [ ] **Sıcaklık doğruluğu:** Üreticiye özel termal dosyalarda sıcaklık birimini güvenli biçimde doğrula; hatalı değer gösterme.
+- [ ] **Sistem raporu:** Rapor hazırlanırken GPU bilgisi gibi henüz yüklenmemiş değerleri doğru şekilde tamamla veya erişilemediğini belirt.
+- [ ] **Performans testi:** CPU, RAM ve depolama sonuçlarını ayrı tut; genel puanlama yöntemini açıklanabilir hâle getir.
+- [ ] **Ekran:** Ekran yenileme hızını (Hz) görünür sistem bilgilerine ekle.
+- [ ] **GPU bilgisi:** GPU modeli/renderer bilgisini GPU kullanım yüzdesinden açıkça ayır; desteklenmeyen yük ölçümünü varmış gibi gösterme.
+- [ ] **Arka plan işlemleri:** Activity kapanırken veya uygulama arka plana geçerken gereksiz test ve sorgu işlemlerini güvenli biçimde durdur.
+
 ## Veri doğruluğu ve gizlilik
 
 - Uygulama donanım bilgilerini Android'in ve cihaz üreticisinin sunduğu arayüzlerden okur.
