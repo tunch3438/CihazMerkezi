@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private long lastSocTemperatureRead = 0;
     private volatile String cachedGpuInfo = "Ölçülüyor…";
     private volatile boolean gpuInfoLoading = false;
+    private boolean reportSharePending = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -194,6 +195,18 @@ public class MainActivity extends Activity {
     }
 
     private void shareSystemReport() {
+        if ("Ölçülüyor…".equals(cachedGpuInfo)) {
+            reportSharePending = true;
+            android.widget.Toast.makeText(this,
+                    "Grafik bilgisi tamamlanınca rapor paylaşımı açılacak.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            loadGpuInfoAsync(null);
+            return;
+        }
+        shareSystemReportNow();
+    }
+
+    private void shareSystemReportNow() {
         StringBuilder report = new StringBuilder();
         report.append("TELEFON BAKIM MERKEZİ - SİSTEM RAPORU\n\n");
         report.append("Cihaz: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
@@ -629,7 +642,7 @@ public class MainActivity extends Activity {
 
     private void loadGpuInfoAsync(TextView target) {
         if (!"Ölçülüyor…".equals(cachedGpuInfo)) {
-            target.setText(cachedGpuInfo);
+            if (target != null) target.setText(cachedGpuInfo);
             return;
         }
         if (gpuInfoLoading) return;
@@ -639,7 +652,15 @@ public class MainActivity extends Activity {
             cachedGpuInfo = result;
             gpuInfoLoading = false;
             runOnUiThread(() -> {
-                if (!isFinishing() && target != null) target.setText(result);
+                if (isFinishing()) {
+                    reportSharePending = false;
+                    return;
+                }
+                if (target != null) target.setText(result);
+                if (reportSharePending) {
+                    reportSharePending = false;
+                    shareSystemReportNow();
+                }
             });
         }, "TBM-GPU-Info").start();
     }
