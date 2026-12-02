@@ -110,10 +110,8 @@ public class MainActivity extends Activity {
         addSection("İŞLEMCİ", "İşlemci / SoC", socName(),
                 "İşlemci mimarisi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor",
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
-        addSection("BELLEK", "Toplam RAM", totalRam(),
-                "Kullanılabilir RAM", availableRam());
-        addSection("DEPOLAMA", "Toplam dahili alan", storageTotal(),
-                "Boş dahili alan", storageFree());
+        addMemoryPanel();
+        addStoragePanel();
         addSection("EKRAN", "Çözünürlük", screenResolution(),
                 "Yenileme hızı", screenRefresh());
         addBatterySection();
@@ -152,14 +150,46 @@ public class MainActivity extends Activity {
         addSection("İŞLEMCİ", "İşlemci / SoC", socName(),
                 "İşlemci mimarisi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor",
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
-        addSection("BELLEK", "Toplam RAM", totalRam(), "Kullanılabilir RAM", availableRam());
-        addSection("DEPOLAMA", "Toplam dahili alan", storageTotal(), "Boş dahili alan", storageFree());
+        addMemoryPanel();
+        addStoragePanel();
         addSection("EKRAN", "Çözünürlük", screenResolution(), "Yenileme hızı", screenRefresh());
         addBatterySection();
         addThermalSection();
         addSensorsSection();
     }
 
+    private void addMemoryPanel() {
+        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        if (am != null) am.getMemoryInfo(info);
+        addCapacityPanel("BELLEK", info.totalMem, info.availMem, "RAM");
+    }
+
+    private void addStoragePanel() {
+        try {
+            StatFs stats = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+            addCapacityPanel("DEPOLAMA", stats.getTotalBytes(), stats.getAvailableBytes(), "Dahili depolama");
+        } catch (Exception e) {
+            LinearLayout panel = panel("DEPOLAMA");
+            addRow(panel, "Dahili depolama", "Erişilemiyor");
+        }
+    }
+
+    private void addCapacityPanel(String heading, long total, long available, String label) {
+        LinearLayout panel = panel(heading);
+        if (total <= 0 || available < 0) { addRow(panel, label, "Erişilemiyor"); return; }
+        long used = Math.max(0, total - available);
+        int percent = (int) Math.max(0, Math.min(100, Math.round(100d * used / total)));
+        addRow(panel, "Toplam " + label, formatBytes(total));
+        addRow(panel, "Kullanılan alan", formatBytes(used));
+        addRow(panel, "Kullanılabilir alan", formatBytes(available));
+        TextView percentText = text(percent + "% dolu", 13, TEAL, true);
+        percentText.setPadding(0, dp(5), 0, dp(4));
+        panel.addView(percentText);
+        ProgressBar bar = liveBar();
+        bar.setProgress(percent);
+        panel.addView(bar, new LinearLayout.LayoutParams(-1, dp(8)));
+    }
     private void addLiveMonitorSection() {
         LinearLayout panel = panel("CANLI İZLEME");
         liveCpuText = text("Ölçülüyor…", 15, TEAL, true);
