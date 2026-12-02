@@ -80,4 +80,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.9 sürümü için ana dal derlemesi GitHub Actions **#123** üzerinde çalışıyor. Önceki geliştirme dalı derlemesi **#121** başarılıydı; ana dal doğrulaması tamamlandığında bu kayıt güncellenecektir.
+**Derleme durumu:** 0.1.9 sürümü `main` dalında GitHub Actions çalıştırması **#123** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. APK, çalıştırmanın **Artifacts** bölümünde `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.9` adıyla bulunur. Artifact 16 Aralık 2026 tarihine kadar indirilebilir. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
