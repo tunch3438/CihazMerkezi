@@ -414,7 +414,6 @@ public class MainActivity extends Activity {
 
     private void startLiveMonitoring() {
         liveMonitoring = true;
-        liveUpdateInFlight = false;
         liveHandler.removeCallbacks(liveUpdateTask);
         liveHandler.post(liveUpdateTask);
     }
