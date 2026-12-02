@@ -223,7 +223,8 @@ public class MainActivity extends Activity {
         float reportRefreshRate = getWindowManager().getDefaultDisplay().getRefreshRate();
         report.append("Ekran yenileme hızı: ").append(reportRefreshRate > 0f
                 ? String.format(Locale.getDefault(), "%.1f Hz", reportRefreshRate) : "Erişilemiyor").append("\n");
-        report.append("GPU: ").append(cachedGpuInfo).append("\n");
+        report.append("Grafik işleyici (OpenGL): ").append(cachedGpuInfo).append("\n");
+        report.append("GPU kullanım oranı: ").append("Bu cihazda uygulamaya açık bir ölçüm arayüzü bulunmadığından ölçülmüyor.").append("\n");
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
             int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
@@ -859,7 +860,10 @@ public class MainActivity extends Activity {
         cpuUsageValue=text("Ölçülüyor…",13,TEAL,true);
         addRowView(panel,"Anlık CPU kullanımı",cpuUsageValue);
         TextView gpuValue = text(cachedGpuInfo, 12, WHITE, true);
-        addRowView(panel, "GPU / grafik işlemcisi", gpuValue);
+        addRowView(panel, "Grafik işleyici (OpenGL)", gpuValue);
+        TextView gpuNote = text("Bu bilgi grafik sürücüsünün bildirdiği renderer ve OpenGL ES sürümüdür; GPU kullanım yüzdesi değildir. Bazı cihazlarda yazılım renderer bilgisi dönebilir. GPU yükü bu uygulamada ölçülmez.", 10, MUTED, false);
+        gpuNote.setPadding(0, dp(6), 0, 0);
+        panel.addView(gpuNote);
         loadGpuInfoAsync(gpuValue);
     }
 
