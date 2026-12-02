@@ -25,12 +25,12 @@ import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
-import android.opengl.EGL10;
-import android.opengl.EGLConfig;
-import android.opengl.EGLContext;
-import android.opengl.EGLDisplay;
-import android.opengl.EGLSurface;
 import android.opengl.GLES20;
+import javax.microedition.khronos.egl.EGL10;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.egl.EGLContext;
+import javax.microedition.khronos.egl.EGLDisplay;
+import javax.microedition.khronos.egl.EGLSurface;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
