@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
             info(body,"İşlemci mimarisi",Build.SUPPORTED_ABIS.length>0?Build.SUPPORTED_ABIS[0]:"Bilinmiyor");
             info(body,"Desteklenen ABI'ler",join(Build.SUPPORTED_ABIS));
             info(body,"Çekirdek sayısı",String.valueOf(Runtime.getRuntime().availableProcessors()));
-            info(body,"Anlık CPU kullanımı",measureCpu());
+            addCpuInfo(body);
         } else if("EKRAN".equals(s)) {
             info(body,"Çözünürlük",screenResolution());
             info(body,"Yenileme hızı",screenRefresh());
@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
             info(body,"Ölçek",String.format(Locale.getDefault(),"%.2f",getResources().getDisplayMetrics().density));
         } else if("SİSTEM".equals(s)) {
             if(Build.VERSION.SDK_INT>=29){PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);if(pm!=null){int x=pm.getCurrentThermalStatus();String[] n={"Normal","Hafif","Orta","Ciddi","Kritik","Acil","Kapatma"};info(body,"Termal durum",x>=0&&x<n.length?n[x]:"Bilinmiyor");}}
-            info(body,"Anlık CPU kullanımı",measureCpu());
+            addCpuInfo(body);
             info(body,"Android sürümü",Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")");
             info(body,"Yapı numarası",Build.DISPLAY);
             info(body,"GPU bilgisi","Android standart API ile doğrudan sunulmuyor");
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
         animateIn(card,parent.getChildCount()-1);
     }
 
-    private void info(LinearLayout parent,String label,String value) {
+    private void addCpuInfo(LinearLayout parent) {\n        LinearLayout card=column();card.setPadding(dp(15),dp(12),dp(15),dp(12));\n        card.setBackground(rounded(PANEL,Color.rgb(35,55,82),15));\n        parent.addView(card,params(-1,-2,0,0,0,dp(8)));\n        card.addView(text("Anlık CPU kullanımı",10,MUTED,false));\n        TextView value=text("Ölçülüyor…",14,WHITE,true);\n        card.addView(value,params(-1,-2,dp(4),0,0,0));\n        animateIn(card,parent.getChildCount()-1);\n        new Thread(()->{String result=measureCpu();runOnUiThread(()->value.setText(result));},"cpu-sample").start();\n    }\n\n    private void info(LinearLayout parent,String label,String value) {
         LinearLayout card=column();card.setPadding(dp(15),dp(12),dp(15),dp(12));
         card.setBackground(rounded(PANEL,Color.rgb(35,55,82),15));
         parent.addView(card,params(-1,-2,0,0,0,dp(8)));
