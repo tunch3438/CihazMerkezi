@@ -57,6 +57,9 @@ public class MainActivity extends Activity {
     private String activeSection=null;
     private final Map<String,LinearLayout> sectionDetails=new HashMap<>();
     private final Map<String,TextView> sectionArrows=new HashMap<>();
+    private final Map<String,View> sectionCards=new HashMap<>();
+    private int previousScrollY=0;
+    private String pinnedSection=null;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -233,6 +236,7 @@ public class MainActivity extends Activity {
 
     private void addNavigationCard(LinearLayout parent,String title,String desc,String symbol,int accent,String section) {
         LinearLayout wrapper=column();
+        sectionCards.put(section,wrapper);
         parent.addView(wrapper,params(-1,-2,0,0,0,dp(9)));
         LinearLayout card=new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -276,6 +280,9 @@ public class MainActivity extends Activity {
             activeDetail=null;
             activeArrow=null;
             activeSection=null;
+            final int restoreY=previousScrollY;
+            pinnedSection=null;
+            if(homeScroll!=null) homeScroll.post(()->homeScroll.smoothScrollTo(0,restoreY));
             return;
         }
         if(activeDetail!=null){
@@ -286,9 +293,11 @@ public class MainActivity extends Activity {
             if(activeArrow!=null) activeArrow.setText("⌄");
         }
         detail.animate().cancel();
+        if(pinnedSection==null && homeScroll!=null) previousScrollY=homeScroll.getScrollY();
         activeDetail=detail;
         activeArrow=arrow;
         activeSection=section;
+        pinnedSection=section;
         detail.removeAllViews();
         addDetailContent(detail,section);
         detail.setVisibility(View.VISIBLE);
@@ -297,20 +306,16 @@ public class MainActivity extends Activity {
         detail.animate().alpha(1f).translationY(0).setDuration(240)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if(arrow!=null) arrow.setText("⌃");
-        // İçerik aynı sayfada açılır; açılış tamamlandıktan sonra ana kaydırma alanı kesin olarak en üste alınır.
-        scrollHomeToTop();
+        scrollSelectedSectionToTop(section);
     }
 
-    private void scrollHomeToTop() {
-        final ScrollView target = homeScroll;
-        if (target == null) return;
-        target.post(() -> {
-            target.fling(0);
-            target.smoothScrollTo(0, 0);
-            target.postDelayed(() -> {
-                target.fullScroll(View.FOCUS_UP);
-                target.scrollTo(0, 0);
-            }, 280);
+    private void scrollSelectedSectionToTop(String section) {
+        final ScrollView target=homeScroll;
+        final View selected=sectionCards.get(section);
+        if(target==null || selected==null) return;
+        target.post(()->{
+            int destination=selected.getTop();
+            target.smoothScrollTo(0,Math.max(0,destination-dp(6)));
         });
     }
 
