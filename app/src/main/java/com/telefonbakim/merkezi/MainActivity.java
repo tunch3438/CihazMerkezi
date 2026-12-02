@@ -103,7 +103,6 @@ public class MainActivity extends Activity {
         scroll.addView(content);
 
         addLiveMonitorSection();
-        addLiveMonitorSection();
         addSection("CİHAZ", "Model", Build.MANUFACTURER + " " + Build.MODEL,
                 "Üretici", Build.MANUFACTURER,
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
@@ -145,6 +144,7 @@ public class MainActivity extends Activity {
     private void buildContentAgain() {
         sectionTargets.clear();
         pinnedSection = null;
+        addLiveMonitorSection();
         addSection("CİHAZ", "Model", Build.MANUFACTURER + " " + Build.MODEL,
                 "Üretici", Build.MANUFACTURER,
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
