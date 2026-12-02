@@ -3,7 +3,6 @@
 <p align="center">
   <strong>Android cihazını tanı. Donanımını izle. Sistemini test et.</strong>
   <br />
-  Türkçe • Reklamsız • Çevrimdışı • Root ve Shizuku gerektirmez
 </p>
 
 <p align="center">
@@ -40,7 +39,6 @@
 |---|---|
 | 📴 Çevrimdışı kullanım | Temel uygulama işlevleri internet bağlantısı olmadan çalışır. |
 | 🚫 Reklamsız deneyim | Uygulamada reklam gösterimi bulunmaz. |
-| 🔓 Root gerektirmez | Root erişimi veya Shizuku kurulumu istemez. |
 | 📡 Canlı sistem takibi | Uygulama ekrandayken erişilebilen sistem değerlerini yeniler. |
 | 🧪 Donanım kontrolleri | Ekran, sensör ve performans testleri sunar. |
 | 📄 Paylaşılabilir rapor | Cihaz hakkında erişilebilen bilgileri tek bir raporda toplar. |
