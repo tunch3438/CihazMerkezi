@@ -31,7 +31,6 @@ jobs:
 
       - name: Android SDK lisanslarini kabul et
         run: |
-          set -o pipefail
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
 
       - name: Android SDK bilesenlerini yukle
