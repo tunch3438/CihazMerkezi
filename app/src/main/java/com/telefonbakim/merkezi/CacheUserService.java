@@ -33,8 +33,4 @@ public final class CacheUserService extends ICacheService.Stub {
         }
     }
 
-    @Override
-    public void destroy() {
-        System.exit(0);
-    }
 }
