@@ -176,6 +176,7 @@ public class MainActivity extends Activity {
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
                 "Yapı numarası", Build.DISPLAY);
         addSection("İŞLEMCİ", "İşlemci / SoC", socName(),
+                "Donanım platformu", Build.HARDWARE == null || Build.HARDWARE.isEmpty() ? "Erişilemiyor" : Build.HARDWARE,
                 "İşlemci mimarisi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor",
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
         addMemoryPanel();
@@ -331,9 +332,32 @@ public class MainActivity extends Activity {
             }
             if (Thread.currentThread().isInterrupted() || !activityStarted) return;
             final double c = cpuRate, r = ramSpeed, d = diskSpeed;
-            String cpuResult = String.format(Locale.getDefault(), "%.0f asal sayı/sn", c);
-            String ramResult = String.format(Locale.getDefault(), "%.1f MiB/sn", r);
-            String diskResult = d >= 0 ? String.format(Locale.getDefault(), "%.1f MiB/sn", d) : "Test tamamlanamadı";
+            String cpuResult = c > 0d && Double.isFinite(c)
+                    ? String.format(Locale.getDefault(), "%.0f asal sayı/sn", c) : "Test tamamlanamadı";
+            String ramResult = r > 0d && Double.isFinite(r)
+                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", r) : "Test tamamlanamadı";
+            String diskResult = d > 0d && Double.isFinite(d)
+                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", d) : "Test tamamlanamadı";
+
+            // Üç ölçümün tamamı başarılı değilse kısmi sonuç geçmişe eklenmez.
+            boolean benchmarkSucceeded = c > 0d && Double.isFinite(c)
+                    && r > 0d && Double.isFinite(r)
+                    && d > 0d && Double.isFinite(d);
+            if (!benchmarkSucceeded) {
+                if (benchmarkThread == Thread.currentThread()) benchmarkThread = null;
+                runOnUiThread(() -> {
+                    if (!activityStarted || isFinishing() || isDestroyed()) return;
+                    if (cpuBenchText != null) cpuBenchText.setText(cpuResult);
+                    if (ramBenchText != null) ramBenchText.setText(ramResult);
+                    if (diskBenchText != null) diskBenchText.setText(diskResult);
+                    if (benchmarkNoteText != null) benchmarkNoteText.setText(
+                            "Test tamamlanamadı • Eksik ölçüm geçmişe kaydedilmedi.");
+                    button.setEnabled(true);
+                    button.setText("Performans testini tekrar çalıştır");
+                });
+                return;
+            }
+
             String old = loadBenchmarkHistory();
             String entry = new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new java.util.Date())
                     + " • CPU " + cpuResult + " • RAM " + ramResult + " • Depolama " + diskResult;
