@@ -669,6 +669,10 @@ public class MainActivity extends Activity {
                                         : batteryLevel <= 30 ? Color.rgb(255, 183, 77) : TEAL;
                                 liveBatteryBar.setProgressTintList(ColorStateList.valueOf(batteryColor));
                                 liveBatteryText.setTextColor(batteryColor);
+                                if (batterySectionBar != null) {
+                                    batterySectionBar.setProgress(batteryLevel, true);
+                                    batterySectionBar.setProgressTintList(ColorStateList.valueOf(batteryColor));
+                                }
                             }
                             liveBatteryStateText.setText(chargeStatus == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : chargeStatus == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor");
                             liveBatteryTempText.setText(chargeTemp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", chargeTemp / 10f) : "Erişilemiyor");
