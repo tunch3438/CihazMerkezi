@@ -166,6 +166,8 @@ public class MainActivity extends Activity {
         addBatterySection();
         addThermalSection();
         addSensorsSection();
+        addPerformancePanel();
+        addReportPanel();
     }
 
     private void addReportPanel() {
