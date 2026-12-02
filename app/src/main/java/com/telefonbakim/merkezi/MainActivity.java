@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
                 view.setPadding(dp(16), bars.top + dp(14), dp(16), bars.bottom + dp(10));
                 return insets;
             });
+            root.requestApplyInsets();
         } else {
             setLegacySystemBarColors(systemBarColor);
         }
