@@ -43,7 +43,11 @@ import android.hardware.SensorManager;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -67,7 +71,7 @@ public class MainActivity extends Activity {
     private String pinnedSection = null;
     private int returnScrollY = 0;
     private TextView cpuUsageValue, liveCpuText, liveRamText, liveBatteryText, liveBatteryStateText, liveBatteryTempText, liveTempText;
-    private ProgressBar liveCpuBar, liveRamBar;
+    private ProgressBar liveCpuBar, liveRamBar, liveBatteryBar, batterySectionBar;
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private volatile boolean liveMonitoring = false;
     private volatile boolean liveUpdateInFlight = false;
@@ -85,10 +89,17 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        WindowInsetsControllerCompat insetsController =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        insetsController.setAppearanceLightStatusBars(false);
+        insetsController.setAppearanceLightNavigationBars(false);
         buildUi();
     }
 
@@ -96,9 +107,17 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(14), dp(16), dp(12));
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(dp(16) + bars.left, dp(14) + bars.top,
+                    dp(16) + bars.right, dp(12) + bars.bottom);
+            return windowInsets;
+        });
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.rgb(10,20,43), BG, Color.rgb(12,25,47)}));
         setContentView(root);
+        ViewCompat.requestApplyInsets(root);
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -176,6 +195,7 @@ public class MainActivity extends Activity {
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
                 "Yapı numarası", Build.DISPLAY);
         addSection("İŞLEMCİ", "İşlemci / SoC", socName(),
+                "Donanım platformu", Build.HARDWARE == null || Build.HARDWARE.isEmpty() ? "Erişilemiyor" : Build.HARDWARE,
                 "İşlemci mimarisi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor",
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
         addMemoryPanel();
@@ -243,7 +263,38 @@ public class MainActivity extends Activity {
             report.append("Güç kaynağı: ").append(plugged == BatteryManager.BATTERY_PLUGGED_USB ? "USB" : plugged == BatteryManager.BATTERY_PLUGGED_AC ? "Adaptör" : Build.VERSION.SDK_INT >= 17 && plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "Kablosuz" : plugged == 0 ? "Harici güç bağlı değil" : "Diğer").append("\n");
             int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
             report.append("Batarya voltajı: ").append(voltage > 0 ? voltage + " mV" : "Erişilemiyor").append("\n");
+            report.append("Android pil durumu: ").append(batteryHealth(battery.getIntExtra(BatteryManager.EXTRA_HEALTH, -1))).append("\n");
+            BatteryManager batteryManager = (BatteryManager) getSystemService(BATTERY_SERVICE);
+            if (batteryManager != null && Build.VERSION.SDK_INT >= 21) {
+                int current = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+                report.append("Anlık batarya akımı: ").append(current == Integer.MIN_VALUE ? "Erişilemiyor"
+                        : String.format(Locale.getDefault(), "%.0f mA • %s", Math.abs(current) / 1000f,
+                        current > 0 ? "Şarj" : current < 0 ? "Deşarj" : "Akım yok")).append("\n");
+            }
         }
+        long reportFull = readSysfsValue("/sys/class/power_supply/battery/charge_full",
+                "/sys/class/power_supply/Battery/charge_full");
+        long reportDesign = readSysfsValue("/sys/class/power_supply/battery/charge_full_design",
+                "/sys/class/power_supply/Battery/charge_full_design");
+        long reportFullEnergy = readSysfsValue("/sys/class/power_supply/battery/energy_full");
+        long reportDesignEnergy = readSysfsValue("/sys/class/power_supply/battery/energy_full_design");
+        report.append("Tam dolum kapasitesi: ").append(reportFull > 0
+                ? String.format(Locale.getDefault(), "%.0f mAh", reportFull / 1000f)
+                : reportFullEnergy > 0 ? String.format(Locale.getDefault(), "%.2f Wh", reportFullEnergy / 1000000f)
+                : "Üretici tarafından erişime açılmamış").append("\n");
+        report.append("Tasarım kapasitesi: ").append(reportDesign > 0
+                ? String.format(Locale.getDefault(), "%.0f mAh", reportDesign / 1000f)
+                : reportDesignEnergy > 0 ? String.format(Locale.getDefault(), "%.2f Wh", reportDesignEnergy / 1000000f)
+                : "Üretici tarafından erişime açılmamış").append("\n");
+        if (reportFull > 0 && reportDesign > 0) {
+            report.append("Tahmini pil sağlığı: ").append(String.format(Locale.getDefault(), "%.1f%%",
+                    Math.min(100d, 100d * reportFull / reportDesign))).append("\n");
+        } else report.append("Tahmini pil sağlığı: Kapasite verisi erişilebilir değil\n");
+        long reportCycles = readSysfsValue("/sys/class/power_supply/battery/cycle_count",
+                "/sys/class/power_supply/Battery/cycle_count");
+        report.append("Şarj döngüsü: ").append(reportCycles >= 0 ? String.valueOf(reportCycles)
+                : "Üretici tarafından erişime açılmamış").append("\n");
+        report.append("Not: Pil sağlığı kapasite verilerinden tahmin edilir; resmî servis testi değildir.\n");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         report.append("Sensör sayısı: ").append(sm == null ? "Erişilemiyor" : sm.getSensorList(Sensor.TYPE_ALL).size()).append("\n");
         report.append("İşlemci sıcaklığı: ").append(readSocTemperature()).append("\n");
@@ -331,9 +382,32 @@ public class MainActivity extends Activity {
             }
             if (Thread.currentThread().isInterrupted() || !activityStarted) return;
             final double c = cpuRate, r = ramSpeed, d = diskSpeed;
-            String cpuResult = String.format(Locale.getDefault(), "%.0f asal sayı/sn", c);
-            String ramResult = String.format(Locale.getDefault(), "%.1f MiB/sn", r);
-            String diskResult = d >= 0 ? String.format(Locale.getDefault(), "%.1f MiB/sn", d) : "Test tamamlanamadı";
+            String cpuResult = c > 0d && Double.isFinite(c)
+                    ? String.format(Locale.getDefault(), "%.0f asal sayı/sn", c) : "Test tamamlanamadı";
+            String ramResult = r > 0d && Double.isFinite(r)
+                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", r) : "Test tamamlanamadı";
+            String diskResult = d > 0d && Double.isFinite(d)
+                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", d) : "Test tamamlanamadı";
+
+            // Üç ölçümün tamamı başarılı değilse kısmi sonuç geçmişe eklenmez.
+            boolean benchmarkSucceeded = c > 0d && Double.isFinite(c)
+                    && r > 0d && Double.isFinite(r)
+                    && d > 0d && Double.isFinite(d);
+            if (!benchmarkSucceeded) {
+                if (benchmarkThread == Thread.currentThread()) benchmarkThread = null;
+                runOnUiThread(() -> {
+                    if (!activityStarted || isFinishing() || isDestroyed()) return;
+                    if (cpuBenchText != null) cpuBenchText.setText(cpuResult);
+                    if (ramBenchText != null) ramBenchText.setText(ramResult);
+                    if (diskBenchText != null) diskBenchText.setText(diskResult);
+                    if (benchmarkNoteText != null) benchmarkNoteText.setText(
+                            "Test tamamlanamadı • Eksik ölçüm geçmişe kaydedilmedi.");
+                    button.setEnabled(true);
+                    button.setText("Performans testini tekrar çalıştır");
+                });
+                return;
+            }
+
             String old = loadBenchmarkHistory();
             String entry = new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new java.util.Date())
                     + " • CPU " + cpuResult + " • RAM " + ramResult + " • Depolama " + diskResult;
@@ -496,7 +570,8 @@ public class MainActivity extends Activity {
         liveRamBar = liveBar();
         addLiveMetric(panel, "Kullanılan RAM", liveRamText, liveRamBar);
         liveBatteryText = text("Ölçülüyor…", 15, TEAL, true);
-        addLiveMetric(panel, "Batarya seviyesi", liveBatteryText, null);
+        liveBatteryBar = liveBar();
+        addLiveMetric(panel, "Batarya seviyesi", liveBatteryText, liveBatteryBar);
         liveBatteryStateText = text("Ölçülüyor…", 13, WHITE, true);
         addLiveMetric(panel, "Şarj durumu", liveBatteryStateText, null);
         liveBatteryTempText = text("Ölçülüyor…", 13, WHITE, true);
@@ -588,6 +663,17 @@ public class MainActivity extends Activity {
                             liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(used) + " / " + formatBytes(total) : "Erişilemiyor");
                             if (ram >= 0) liveRamBar.setProgress(ram, true);
                             liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
+                            if (batteryLevel >= 0 && liveBatteryBar != null) {
+                                liveBatteryBar.setProgress(batteryLevel, true);
+                                int batteryColor = batteryLevel <= 15 ? Color.rgb(255, 91, 105)
+                                        : batteryLevel <= 30 ? Color.rgb(255, 183, 77) : TEAL;
+                                liveBatteryBar.setProgressTintList(ColorStateList.valueOf(batteryColor));
+                                liveBatteryText.setTextColor(batteryColor);
+                                if (batterySectionBar != null) {
+                                    batterySectionBar.setProgress(batteryLevel, true);
+                                    batterySectionBar.setProgressTintList(ColorStateList.valueOf(batteryColor));
+                                }
+                            }
                             liveBatteryStateText.setText(chargeStatus == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : chargeStatus == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : chargeStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor");
                             liveBatteryTempText.setText(chargeTemp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", chargeTemp / 10f) : "Erişilemiyor");
                             liveTempText.setText(tempValue);
@@ -667,7 +753,16 @@ public class MainActivity extends Activity {
         }
         int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
         int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
-        addRow(panel,"Şarj seviyesi",level >= 0 && scale > 0 ? (level*100/scale)+"%" : "Erişilemiyor");
+        int batteryPercent = level >= 0 && scale > 0 ? Math.max(0, Math.min(100, level * 100 / scale)) : -1;
+        addRow(panel,"Şarj seviyesi",batteryPercent >= 0 ? batteryPercent + "%" : "Erişilemiyor");
+        if (batteryPercent >= 0) {
+            batterySectionBar = liveBar();
+            batterySectionBar.setProgress(batteryPercent, true);
+            int batteryColor = batteryPercent <= 15 ? Color.rgb(255, 91, 105)
+                    : batteryPercent <= 30 ? Color.rgb(255, 183, 77) : TEAL;
+            batterySectionBar.setProgressTintList(ColorStateList.valueOf(batteryColor));
+            panel.addView(batterySectionBar, new LinearLayout.LayoutParams(-1, dp(8)));
+        }
         int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS,-1);
         String state = status==BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" :
                 status==BatteryManager.BATTERY_STATUS_FULL ? "Dolu" :
@@ -722,6 +817,9 @@ public class MainActivity extends Activity {
                 "/sys/class/power_supply/battery/cycle_count",
                 "/sys/class/power_supply/Battery/cycle_count");
         addRow(panel,"Şarj döngüsü",cycles >= 0 ? (cycles > 0 ? String.valueOf(cycles) : "0") : "Üretici tarafından erişime açılmamış");
+        TextView healthNote = text("Pil sağlığı, yalnızca üreticinin erişime açtığı tam dolum ve tasarım kapasitesi karşılaştırılarak tahmin edilir; Android'in resmî sağlık değerlendirmesi değildir.", 10, MUTED, false);
+        healthNote.setPadding(0, dp(7), 0, 0);
+        panel.addView(healthNote);
     }
 
     private long readSysfsValue(String... paths) {
