@@ -452,6 +452,17 @@ public class MainActivity extends Activity {
         catch (Exception e) { return 0; }
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        if (!liveMonitoring && liveCpuText != null) startLiveMonitoring();
+    }
+
+    @Override protected void onStop() {
+        liveMonitoring = false;
+        liveHandler.removeCallbacks(liveUpdateTask);
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
         liveMonitoring = false;
         liveHandler.removeCallbacks(liveUpdateTask);
