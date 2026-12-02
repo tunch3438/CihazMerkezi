@@ -73,6 +73,8 @@ public class MainActivity extends Activity {
     private volatile boolean liveUpdateInFlight = false;
     private String cachedSocTemperature = "Ölçülüyor…";
     private long lastSocTemperatureRead = 0;
+    private volatile String cachedGpuInfo = "Ölçülüyor…";
+    private volatile boolean gpuInfoLoading = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -121,7 +123,8 @@ public class MainActivity extends Activity {
                 "Üretici", Build.MANUFACTURER,
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
                 "Yapı numarası", Build.DISPLAY);
-        addSection("İŞLEMCİ", "İşlemci / SoC", socName(),
+        addSection("İŞLEMCİ", "İşlemci / SoC modeli", socName(),
+                "Donanım platformu", Build.HARDWARE == null || Build.HARDWARE.isEmpty() ? "Erişilemiyor" : Build.HARDWARE,
                 "İşlemci mimarisi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor",
                 "Çekirdek sayısı", String.valueOf(Runtime.getRuntime().availableProcessors()));
         addMemoryPanel();
@@ -191,7 +194,8 @@ public class MainActivity extends Activity {
         report.append("TELEFON BAKIM MERKEZİ - SİSTEM RAPORU\n\n");
         report.append("Cihaz: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
         report.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
-        report.append("İşlemci: ").append(socName()).append("\n");
+        report.append("İşlemci / SoC: ").append(socName()).append("\n");
+        report.append("Donanım platformu: ").append(Build.HARDWARE == null || Build.HARDWARE.isEmpty() ? "Erişilemiyor" : Build.HARDWARE).append("\n");
         report.append("Mimari: ").append(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Bilinmiyor").append("\n");
         report.append("Çekirdek: ").append(Runtime.getRuntime().availableProcessors()).append("\n");
         report.append("Toplam RAM: ").append(totalRam()).append("\n");
@@ -199,7 +203,7 @@ public class MainActivity extends Activity {
         report.append("Dahili depolama: ").append(storageTotal()).append("\n");
         report.append("Boş depolama: ").append(storageFree()).append("\n");
         report.append("Ekran: ").append(screenResolution()).append("\n");
-        report.append("GPU: ").append(gpuInfo()).append("\n");
+        report.append("GPU: ").append(cachedGpuInfo).append("\n");
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
             int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
@@ -207,6 +211,12 @@ public class MainActivity extends Activity {
             report.append("Batarya: ").append(level >= 0 && scale > 0 ? (level * 100 / scale) + "%" : "Erişilemiyor").append("\n");
             int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
             report.append("Batarya sıcaklığı: ").append(temp >= 0 ? String.format(Locale.getDefault(), "%.1f °C", temp / 10f) : "Erişilemiyor").append("\n");
+            int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            report.append("Şarj durumu: ").append(status == BatteryManager.BATTERY_STATUS_CHARGING ? "Şarj oluyor" : status == BatteryManager.BATTERY_STATUS_FULL ? "Dolu" : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor").append("\n");
+            int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+            report.append("Güç kaynağı: ").append(plugged == BatteryManager.BATTERY_PLUGGED_USB ? "USB" : plugged == BatteryManager.BATTERY_PLUGGED_AC ? "Adaptör" : Build.VERSION.SDK_INT >= 17 && plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "Kablosuz" : plugged == 0 ? "Harici güç bağlı değil" : "Diğer").append("\n");
+            int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
+            report.append("Batarya voltajı: ").append(voltage > 0 ? voltage + " mV" : "Erişilemiyor").append("\n");
         }
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         report.append("Sensör sayısı: ").append(sm == null ? "Erişilemiyor" : sm.getSensorList(Sensor.TYPE_ALL).size()).append("\n");
@@ -222,7 +232,7 @@ public class MainActivity extends Activity {
     private TextView cpuBenchText, ramBenchText, diskBenchText, scoreBenchText, historyBenchText;
     private void addPerformancePanel() {
         LinearLayout panel = panel("PERFORMANS");
-        addDescription(panel, "İşlemci, RAM ve depolama üzerinde kısa testler yaparak cihazın mevcut performansını ölçer. Sonuçlar yalnızca bu uygulama içindeki yaklaşık ölçümlerdir.");
+        addDescription(panel, "İşlemci hesaplama, RAM'e veri yazma ve geçici dosyayı diske senkronize etme testleri yapar. Sonuçlar yaklaşık yerel ölçümlerdir; cihazlar arası kesin kıyas değildir.");
         cpuBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "CPU testi", cpuBenchText);
         ramBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "RAM testi", ramBenchText);
         diskBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "Depolama yazma testi", diskBenchText);
@@ -242,17 +252,20 @@ public class MainActivity extends Activity {
             while (System.nanoTime() - cpuStart < 900_000_000L) { if (isPrime(number)) primes++; number++; }
             double cpuRate = primes / 0.9d;
             long ramStart = System.nanoTime(); byte[] memory = new byte[8 * 1024 * 1024];
-            for (int i = 0; i < memory.length; i += 4096) memory[i] = (byte) (i & 0xff);
-            double ramSeconds = Math.max(0.001d, (System.nanoTime() - ramStart) / 1_000_000_000d);
+            for (int i = 0; i < memory.length; i++) memory[i] = (byte) (i & 0xff);
+            double ramSeconds = Math.max(0.000001d, (System.nanoTime() - ramStart) / 1_000_000_000d);
             double ramSpeed = 8d / ramSeconds;
             long diskStart = System.nanoTime(); double diskSpeed = 0; File temp = null;
             try {
                 temp = new File(getCacheDir(), "tbm-benchmark.tmp");
-                BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(temp));
+                FileOutputStream fileOut = new FileOutputStream(temp);
+                BufferedOutputStream out = new BufferedOutputStream(fileOut);
                 byte[] chunk = new byte[65536];
                 for (int i = 0; i < 32; i++) out.write(chunk);
-                out.flush(); out.close();
-                double seconds = Math.max(0.001d, (System.nanoTime() - diskStart) / 1_000_000_000d);
+                out.flush();
+                fileOut.getFD().sync();
+                out.close();
+                double seconds = Math.max(0.000001d, (System.nanoTime() - diskStart) / 1_000_000_000d);
                 diskSpeed = 2d / seconds;
             } catch (Exception ignored) { } finally { if (temp != null) temp.delete(); }
             int score = (int) Math.max(0, Math.round(cpuRate / 10d + ramSpeed * 2d + diskSpeed));
@@ -310,10 +323,13 @@ public class MainActivity extends Activity {
 
     private void showTouchTest() {
         TouchTestView view = new TouchTestView(this);
-        new AlertDialog.Builder(this).setTitle("Dokunmatik test")
-                .setMessage("Ekranın farklı noktalarına dokun. Dokunduğun noktalar işaretlenecek.")
-                .setView(view).setPositiveButton("Temizle", (dialog, which) -> view.clearPoints())
-                .setNegativeButton("Kapat", null).show();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Dokunmatik test")
+                .setMessage("Ekranın farklı noktalarına dokun. Temizle düğmesi işaretleri siler; pencere açık kalır.")
+                .setView(view).setPositiveButton("Temizle", null)
+                .setNegativeButton("Kapat", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> view.clearPoints()));
+        dialog.show();
     }
 
     private class ColorTestView extends View {
@@ -330,7 +346,9 @@ public class MainActivity extends Activity {
         TouchTestView(Context context) { super(context); setMinimumHeight(dp(300)); setBackgroundColor(Color.rgb(245,248,252)); }
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE || event.getAction() == MotionEvent.ACTION_POINTER_DOWN) {
-                for (int i = 0; i < event.getPointerCount(); i++) points.add(new float[]{event.getX(i), event.getY(i)});
+                for (int i = 0; i < event.getPointerCount() && points.size() < 3000; i++) {
+                    points.add(new float[]{event.getX(i), event.getY(i)});
+                }
                 invalidate(); return true;
             }
             return true;
@@ -480,7 +498,8 @@ public class MainActivity extends Activity {
                     try {
                         if (liveMonitoring && !isFinishing() && liveCpuText != null) {
                             liveCpuText.setText(cpuValue);
-                            liveCpuBar.setProgress(parsePercent(cpuValue), true);
+                            int cpuPercent = parsePercent(cpuValue);
+                            if (cpuPercent >= 0) liveCpuBar.setProgress(cpuPercent, true);
                             liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(used) + " / " + formatBytes(total) : "Erişilemiyor");
                             if (ram >= 0) liveRamBar.setProgress(ram, true);
                             liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
@@ -500,7 +519,7 @@ public class MainActivity extends Activity {
 
     private int parsePercent(String value) {
         try { return Math.max(0, Math.min(100, Math.round(Float.parseFloat(value.replace("%", "").replace(",", "."))))); }
-        catch (Exception e) { return 0; }
+        catch (Exception e) { return -1; }
     }
 
     @Override protected void onStart() {
@@ -599,6 +618,23 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         return -1;
+    }
+
+    private void loadGpuInfoAsync(TextView target) {
+        if (!"Ölçülüyor…".equals(cachedGpuInfo)) {
+            target.setText(cachedGpuInfo);
+            return;
+        }
+        if (gpuInfoLoading) return;
+        gpuInfoLoading = true;
+        new Thread(() -> {
+            String result = gpuInfo();
+            cachedGpuInfo = result;
+            gpuInfoLoading = false;
+            runOnUiThread(() -> {
+                if (!isFinishing() && target != null) target.setText(result);
+            });
+        }, "TBM-GPU-Info").start();
     }
 
     private String gpuInfo() {
@@ -702,7 +738,9 @@ public class MainActivity extends Activity {
         }
         cpuUsageValue=text("Ölçülüyor…",13,TEAL,true);
         addRowView(panel,"Anlık CPU kullanımı",cpuUsageValue);
-        addRow(panel,"GPU / grafik işlemcisi",gpuInfo());
+        TextView gpuValue = text(cachedGpuInfo, 12, WHITE, true);
+        addRowView(panel, "GPU / grafik işlemcisi", gpuValue);
+        loadGpuInfoAsync(gpuValue);
     }
 
     private void addSensorsSection() {
@@ -742,7 +780,8 @@ public class MainActivity extends Activity {
                 TextView target = outputs.get(event.sensor); if (target == null) return;
                 StringBuilder value = new StringBuilder();
                 for (int i = 0; i < event.values.length; i++) { if (i > 0) value.append("  •  "); value.append(String.format(Locale.getDefault(), "%.2f", event.values[i])); }
-                target.setText(event.sensor.getName() + ": " + value);
+                String unit = sensorUnit(event.sensor.getType());
+                target.setText(event.sensor.getName() + ": " + value + (unit.isEmpty() ? "" : " " + unit));
             }
             @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
         };
@@ -751,6 +790,18 @@ public class MainActivity extends Activity {
                 .setView(container).setPositiveButton("Kapat", null).create();
         dialog.setOnDismissListener(d -> manager.unregisterListener(listener)); dialog.show();
         for (Sensor sensor : outputs.keySet()) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI);
+    }
+
+    private String sensorUnit(int type) {
+        switch (type) {
+            case Sensor.TYPE_ACCELEROMETER: return "m/s²";
+            case Sensor.TYPE_GYROSCOPE: return "rad/s";
+            case Sensor.TYPE_MAGNETIC_FIELD: return "µT";
+            case Sensor.TYPE_LIGHT: return "lux";
+            case Sensor.TYPE_PROXIMITY: return "cm";
+            case Sensor.TYPE_PRESSURE: return "hPa";
+            default: return "";
+        }
     }
 
     private void addSectionNavigation() {
@@ -872,11 +923,11 @@ public class MainActivity extends Activity {
     }
 
     private String socName() {
-        if(Build.VERSION.SDK_INT>=31) {
-            String soc=Build.SOC_MODEL;
-            if(soc!=null && !soc.isEmpty() && !"unknown".equalsIgnoreCase(soc)) return soc;
+        if (Build.VERSION.SDK_INT >= 31) {
+            String soc = Build.SOC_MODEL;
+            if (soc != null && !soc.isEmpty() && !"unknown".equalsIgnoreCase(soc)) return soc;
         }
-        return Build.HARDWARE == null || Build.HARDWARE.isEmpty() ? "Üretici tarafından bildirilmedi" : Build.HARDWARE;
+        return "Üretici tarafından bildirilmedi";
     }
 
     private String totalRam() {
