@@ -247,8 +247,9 @@ public class MainActivity extends Activity {
         TextView arrow=sectionArrows.get(section);
         if(detail==null) return;
         if(activeDetail==detail){
+            detail.animate().cancel();
             detail.animate().alpha(0f).translationY(-dp(8)).setDuration(170).withEndAction(()->{
-                detail.setVisibility(View.GONE);
+                if(activeDetail!=detail) detail.setVisibility(View.GONE);
                 detail.setTranslationY(0);
             }).start();
             if(arrow!=null) arrow.setText("⌄");
@@ -258,11 +259,13 @@ public class MainActivity extends Activity {
             return;
         }
         if(activeDetail!=null){
+            activeDetail.animate().cancel();
             activeDetail.setVisibility(View.GONE);
             activeDetail.setAlpha(0f);
             activeDetail.setTranslationY(0);
             if(activeArrow!=null) activeArrow.setText("⌄");
         }
+        detail.animate().cancel();
         activeDetail=detail;
         activeArrow=arrow;
         activeSection=section;
