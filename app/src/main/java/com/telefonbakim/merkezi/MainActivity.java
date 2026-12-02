@@ -71,6 +71,12 @@ public class MainActivity extends Activity {
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private volatile boolean liveMonitoring = false;
     private volatile boolean liveUpdateInFlight = false;
+    private volatile int liveGeneration = 0;
+    private volatile boolean activityStarted = false;
+    private volatile Thread liveUpdateThread, benchmarkThread, gpuInfoThread, cpuRefreshThread;
+    private volatile int gpuRequestGeneration = 0;
+    private Button benchmarkButton;
+    private TextView gpuInfoTarget;
     private String cachedSocTemperature = "Ölçülüyor…";
     private long lastSocTemperatureRead = 0;
     private volatile String cachedGpuInfo = "Ölçülüyor…";
@@ -84,7 +90,6 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
         buildUi();
-        startLiveMonitoring();
     }
 
     private void buildUi() {
@@ -266,6 +271,7 @@ public class MainActivity extends Activity {
         historyBenchText = text(loadBenchmarkHistory(), 10, MUTED, false);
         addRowView(panel, "Son test geçmişi", historyBenchText);
         Button run = new Button(this);
+        benchmarkButton = run;
         run.setText("Performans testini başlat");
         run.setAllCaps(false);
         run.setOnClickListener(v -> runBenchmarks(run));
@@ -276,88 +282,79 @@ public class MainActivity extends Activity {
     }
 
     private void runBenchmarks(Button button) {
+        if (!activityStarted || (benchmarkThread != null && benchmarkThread.isAlive())) return;
+        benchmarkButton = button;
         button.setEnabled(false);
         button.setText("Test çalışıyor…");
-        new Thread(() -> {
-            double cpuRate = 0d;
-            double ramSpeed = 0d;
-            double diskSpeed = -1d;
+        Thread worker = new Thread(() -> {
+            double cpuRate = 0d, ramSpeed = 0d, diskSpeed = -1d;
+            File temp = new File(getCacheDir(), "tbm-benchmark.tmp");
             try {
-                long cpuStart = System.nanoTime();
-                long cpuEndTarget = cpuStart + 900_000_000L;
-                int primes = 0;
-                int number = 2;
+                long cpuStart = System.nanoTime(), cpuEndTarget = cpuStart + 900_000_000L;
+                int primes = 0, number = 2;
                 while (System.nanoTime() < cpuEndTarget) {
+                    if (Thread.currentThread().isInterrupted() || !activityStarted) return;
                     if (isPrime(number)) primes++;
                     number++;
                 }
-                double cpuSeconds = Math.max(0.000001d,
-                        (System.nanoTime() - cpuStart) / 1_000_000_000d);
-                cpuRate = primes / cpuSeconds;
-
+                cpuRate = primes / Math.max(0.000001d, (System.nanoTime() - cpuStart) / 1_000_000_000d);
+                if (Thread.currentThread().isInterrupted() || !activityStarted) return;
                 byte[] memory = new byte[8 * 1024 * 1024];
                 long ramStart = System.nanoTime();
                 for (int i = 0; i < memory.length; i++) {
+                    if ((i & 65535) == 0 && (Thread.currentThread().isInterrupted() || !activityStarted)) return;
                     memory[i] = (byte) (i & 0xff);
                 }
-                double ramSeconds = Math.max(0.000001d,
-                        (System.nanoTime() - ramStart) / 1_000_000_000d);
-                double ramMiB = memory.length / (1024d * 1024d);
-                ramSpeed = ramMiB / ramSeconds;
-
-                File temp = new File(getCacheDir(), "tbm-benchmark.tmp");
+                ramSpeed = (memory.length / (1024d * 1024d)) /
+                        Math.max(0.000001d, (System.nanoTime() - ramStart) / 1_000_000_000d);
+                if (Thread.currentThread().isInterrupted() || !activityStarted) return;
                 byte[] chunk = new byte[65536];
                 long diskStart = System.nanoTime();
                 try (FileOutputStream fileOut = new FileOutputStream(temp);
                      BufferedOutputStream out = new BufferedOutputStream(fileOut)) {
-                    for (int i = 0; i < 32; i++) out.write(chunk);
+                    for (int i = 0; i < 32; i++) {
+                        if (Thread.currentThread().isInterrupted() || !activityStarted) return;
+                        out.write(chunk);
+                    }
                     out.flush();
                     fileOut.getFD().sync();
-                    double diskSeconds = Math.max(0.000001d,
-                            (System.nanoTime() - diskStart) / 1_000_000_000d);
-                    diskSpeed = 2d / diskSeconds;
-                } finally {
-                    if (temp.exists() && !temp.delete()) temp.deleteOnExit();
+                    diskSpeed = 2d / Math.max(0.000001d, (System.nanoTime() - diskStart) / 1_000_000_000d);
                 }
             } catch (Exception ignored) {
-                // Başarısız ölçüm ayrı gösterilir; eksik veri puana dönüştürülmez.
+                // Durdurulan veya başarısız ölçüm geçmişe kaydedilmez.
+            } finally {
+                if (temp.exists() && !temp.delete()) temp.deleteOnExit();
             }
-
-            final double c = cpuRate;
-            final double r = ramSpeed;
-            final double d = diskSpeed;
+            if (Thread.currentThread().isInterrupted() || !activityStarted) return;
+            final double c = cpuRate, r = ramSpeed, d = diskSpeed;
             String cpuResult = String.format(Locale.getDefault(), "%.0f asal sayı/sn", c);
             String ramResult = String.format(Locale.getDefault(), "%.1f MiB/sn", r);
-            String diskResult = d >= 0
-                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", d)
-                    : "Test tamamlanamadı";
-
+            String diskResult = d >= 0 ? String.format(Locale.getDefault(), "%.1f MiB/sn", d) : "Test tamamlanamadı";
             String old = loadBenchmarkHistory();
-            String entry = new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault())
-                    .format(new java.util.Date())
+            String entry = new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new java.util.Date())
                     + " • CPU " + cpuResult + " • RAM " + ramResult + " • Depolama " + diskResult;
-            String history = entry + (old.isEmpty() ? "" : "\n" + old);
-            String[] rows = history.split("\n");
+            String[] rows = (entry + (old.isEmpty() ? "" : "\n" + old)).split("\n");
             StringBuilder kept = new StringBuilder();
             for (int i = 0; i < Math.min(5, rows.length); i++) {
                 if (i > 0) kept.append("\n");
                 kept.append(rows[i]);
             }
-            getSharedPreferences("benchmark", MODE_PRIVATE)
-                    .edit().putString("history", kept.toString()).apply();
-
+            if (!activityStarted || Thread.currentThread().isInterrupted()) return;
+            getSharedPreferences("benchmark", MODE_PRIVATE).edit().putString("history", kept.toString()).apply();
             runOnUiThread(() -> {
+                if (!activityStarted || isFinishing() || isDestroyed()) return;
                 if (cpuBenchText != null) cpuBenchText.setText(cpuResult);
                 if (ramBenchText != null) ramBenchText.setText(ramResult);
                 if (diskBenchText != null) diskBenchText.setText(diskResult);
-                if (benchmarkNoteText != null) {
-                    benchmarkNoteText.setText("Toplam puan yok • CPU, RAM ve depolama ayrı ölçülür.");
-                }
+                if (benchmarkNoteText != null) benchmarkNoteText.setText("Toplam puan yok • CPU, RAM ve depolama ayrı ölçülür.");
                 if (historyBenchText != null) historyBenchText.setText(kept.toString());
                 button.setEnabled(true);
                 button.setText("Performans testini tekrar çalıştır");
+                if (benchmarkThread == Thread.currentThread()) benchmarkThread = null;
             });
-        }, "TBM-Benchmark").start();
+        }, "TBM-Benchmark");
+        benchmarkThread = worker;
+        worker.start();
     }
 
     private boolean isPrime(int n) {
@@ -526,6 +523,7 @@ public class MainActivity extends Activity {
     }
 
     private void startLiveMonitoring() {
+        if (!activityStarted || isFinishing()) return;
         liveMonitoring = true;
         liveHandler.removeCallbacks(liveUpdateTask);
         liveHandler.post(liveUpdateTask);
@@ -535,7 +533,8 @@ public class MainActivity extends Activity {
         @Override public void run() {
             if (!liveMonitoring || isFinishing() || liveUpdateInFlight) return;
             liveUpdateInFlight = true;
-            new Thread(() -> {
+            final int requestGeneration = liveGeneration;
+            Thread worker = new Thread(() -> {
                 String cpu = "Erişilemiyor";
                 int ramPercent = -1, batteryPercent = -1, batteryStatus = -1, batteryTemp = -1;
                 long usedRam = 0, totalRam = 0;
@@ -570,9 +569,13 @@ public class MainActivity extends Activity {
                 final int chargeStatus = batteryStatus, chargeTemp = batteryTemp;
                 final long used = usedRam, total = totalRam;
                 final String tempValue = temperature;
+                if (!activityStarted || !liveMonitoring || requestGeneration != liveGeneration || Thread.currentThread().isInterrupted()) {
+                    liveUpdateInFlight = false;
+                    return;
+                }
                 runOnUiThread(() -> {
                     try {
-                        if (liveMonitoring && !isFinishing() && liveCpuText != null) {
+                        if (activityStarted && liveMonitoring && requestGeneration == liveGeneration && !isFinishing() && !isDestroyed() && liveCpuText != null) {
                             liveCpuText.setText(cpuValue);
                             int cpuPercent = parsePercent(cpuValue);
                             if (cpuPercent >= 0) liveCpuBar.setProgress(cpuPercent, true);
@@ -586,10 +589,12 @@ public class MainActivity extends Activity {
                         }
                     } finally {
                         liveUpdateInFlight = false;
-                        if (liveMonitoring && !isFinishing()) liveHandler.postDelayed(liveUpdateTask, 2000);
+                        if (activityStarted && liveMonitoring && requestGeneration == liveGeneration && !isFinishing() && !isDestroyed()) liveHandler.postDelayed(liveUpdateTask, 2000);
                     }
                 });
-            }).start();
+            }, "TBM-Live-Monitor");
+            liveUpdateThread = worker;
+            worker.start();
         }
     };
 
@@ -600,18 +605,45 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        if (!liveMonitoring && liveCpuText != null) startLiveMonitoring();
+        activityStarted = true;
+        if (liveCpuText != null) startLiveMonitoring();
+        if (gpuInfoTarget != null && "Ölçülüyor…".equals(cachedGpuInfo)) loadGpuInfoAsync(gpuInfoTarget);
     }
 
     @Override protected void onStop() {
+        activityStarted = false;
         liveMonitoring = false;
+        liveGeneration++;
         liveHandler.removeCallbacks(liveUpdateTask);
+        Thread live = liveUpdateThread;
+        if (live != null) live.interrupt();
+        liveUpdateInFlight = false;
+        Thread benchmark = benchmarkThread;
+        if (benchmark != null) benchmark.interrupt();
+        benchmarkThread = null;
+        if (benchmarkButton != null) {
+            benchmarkButton.setEnabled(true);
+            benchmarkButton.setText("Test durduruldu • Tekrar başlat");
+        }
+        gpuRequestGeneration++;
+        gpuInfoLoading = false;
+        reportSharePending = false;
+        Thread gpu = gpuInfoThread;
+        if (gpu != null) gpu.interrupt();
+        Thread cpu = cpuRefreshThread;
+        if (cpu != null) cpu.interrupt();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        activityStarted = false;
         liveMonitoring = false;
-        liveHandler.removeCallbacks(liveUpdateTask);
+        liveGeneration++;
+        gpuRequestGeneration++;
+        reportSharePending = false;
+        liveHandler.removeCallbacksAndMessages(null);
+        Thread[] workers = {liveUpdateThread, benchmarkThread, gpuInfoThread, cpuRefreshThread};
+        for (Thread worker : workers) if (worker != null) worker.interrupt();
         super.onDestroy();
     }
     private void addSection(String name, String... pairs) {
@@ -700,28 +732,32 @@ public class MainActivity extends Activity {
     }
 
     private void loadGpuInfoAsync(TextView target) {
+        gpuInfoTarget = target;
+        if (!activityStarted || isFinishing() || isDestroyed()) return;
         if (!"Ölçülüyor…".equals(cachedGpuInfo)) {
             if (target != null) target.setText(cachedGpuInfo);
             return;
         }
         if (gpuInfoLoading) return;
         gpuInfoLoading = true;
-        new Thread(() -> {
+        final int requestGeneration = gpuRequestGeneration;
+        Thread worker = new Thread(() -> {
             String result = gpuInfo();
+            if (Thread.currentThread().isInterrupted() || !activityStarted || requestGeneration != gpuRequestGeneration) return;
             cachedGpuInfo = result;
             gpuInfoLoading = false;
             runOnUiThread(() -> {
-                if (isFinishing()) {
-                    reportSharePending = false;
-                    return;
-                }
+                if (!activityStarted || isFinishing() || isDestroyed() || requestGeneration != gpuRequestGeneration) return;
                 if (target != null) target.setText(result);
                 if (reportSharePending) {
                     reportSharePending = false;
                     shareSystemReportNow();
                 }
+                if (gpuInfoThread == Thread.currentThread()) gpuInfoThread = null;
             });
-        }, "TBM-GPU-Info").start();
+        }, "TBM-GPU-Info");
+        gpuInfoThread = worker;
+        worker.start();
     }
 
     private String gpuInfo() {
@@ -1090,11 +1126,19 @@ public class MainActivity extends Activity {
     }
     private void refreshCpuUsage() {
         final TextView target=cpuUsageValue;
-        if(target==null)return;
-        new Thread(() -> {
+        if(target==null || !activityStarted)return;
+        Thread old = cpuRefreshThread;
+        if(old != null && old.isAlive()) old.interrupt();
+        Thread worker = new Thread(() -> {
             String result=measureCpu();
-            runOnUiThread(() -> { if(!isFinishing() && target==cpuUsageValue) target.setText(result); });
-        }).start();
+            if (Thread.currentThread().isInterrupted() || !activityStarted) return;
+            runOnUiThread(() -> {
+                if(activityStarted && !isFinishing() && !isDestroyed() && target==cpuUsageValue) target.setText(result);
+                if (cpuRefreshThread == Thread.currentThread()) cpuRefreshThread = null;
+            });
+        }, "TBM-CPU-Refresh");
+        cpuRefreshThread=worker;
+        worker.start();
     }
     private String measureCpu() {
         try {
