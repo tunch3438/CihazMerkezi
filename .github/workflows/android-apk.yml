@@ -3,7 +3,9 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -19,15 +21,15 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Android SDK kur
         uses: android-actions/setup-android@v3
 
-      - name: Android SDK lisanslarını kabul et
+      - name: Android SDK lisanslarini kabul et
         run: yes | sdkmanager --licenses >/dev/null
 
-      - name: Android SDK bileşenlerini yükle
+      - name: Android SDK bilesenlerini yukle
         run: sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Gradle 8.7 indir
@@ -36,9 +38,10 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
 
       - name: APK derle
-        run: "$RUNNER_TEMP/gradle-8.7/bin/gradle" --no-daemon --stacktrace assembleDebug
+        run: |
+          "$RUNNER_TEMP/gradle-8.7/bin/gradle" --no-daemon --stacktrace assembleDebug
 
-      - name: APK dosyasını yükle
+      - name: APK dosyasini yukle
         uses: actions/upload-artifact@v4
         with:
           name: Telefon-Bakim-Merkezi-debug-apk
