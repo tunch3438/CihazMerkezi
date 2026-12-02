@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
   <img src="https://img.shields.io/badge/Language-Java-orange?logo=openjdk&logoColor=white" alt="Java" />
   <img src="https://img.shields.io/badge/Min%20SDK-26-blue" alt="Minimum Android API 26" />
-  <img src="https://img.shields.io/badge/Version-0.1.11-16A6A1" alt="Version 0.1.11" />
+  <img src="https://img.shields.io/badge/Version-0.1.12-16A6A1" alt="Version 0.1.12" />
   <img src="https://img.shields.io/badge/Ads-None-brightgreen" alt="No ads" />
 </p>
 
@@ -132,7 +132,7 @@ Performans testleri cihaz üzerinde yerel olarak çalışır. Sonuçlar; cihaz m
 | Bilgi | Değer |
 |---|---|
 | Uygulama adı | Cihaz Merkezi |
-| Güncel sürüm | **0.1.11** |
+| Güncel sürüm | **0.1.12** |
 | Android minimum sürümü | Android 8.0 (API 26) |
 | Derleme SDK'sı | Android SDK 35 |
 | Programlama dili | Java |
@@ -160,12 +160,12 @@ En güncel APK, GitHub Actions başarılı bir derleme tamamladığında **Artif
 
 | Kontrol | Sonuç |
 |---|---|
-| Sürüm | 0.1.10 |
-| GitHub Actions çalıştırması | [#127](https://github.com/tunch3438/CihazMerkezi/actions/runs/46895053801) |
+| Sürüm | 0.1.11 |
+| GitHub Actions çalıştırması | [#131](https://github.com/tunch3438/CihazMerkezi/actions/runs/46899434773) |
 | Lint ve APK derleme | Başarılı |
 | APK dosyası doğrulama | Başarılı |
 | Artifact yükleme | Başarılı |
-| Artifact adı | `Cihaz-Merkezi-Sistem-Bilgisi-0.1.10` |
+| Artifact adı | `Cihaz-Merkezi-Sistem-Bilgisi-0.1.11` |
 
 **Önemli:** Otomatik derleme ve dosya doğrulaması, uygulamanın her Android cihazında fiziksel olarak test edildiği anlamına gelmez.
 
@@ -192,6 +192,10 @@ En güncel APK, GitHub Actions başarılı bir derleme tamamladığında **Artif
 - [x] Uygulama adının Cihaz Merkezi olarak güncellenmesi
 
 ## 📋 Sürüm geçmişi
+
+### 0.1.12 — CPU sıcaklık bölgesi filtrelemesi
+- CPU sıcaklığı okunurken yalnızca tür adında açıkça CPU, SoC veya AP olarak tanımlanan termal bölgeler dikkate alınır.
+- Genel "cluster" ve "tsens" etiketleri tek başına CPU sıcaklığı kabul edilmez; GPU veya başka bileşen sıcaklıklarının CPU olarak gösterilme riski azaltılır.
 
 ### 0.1.11 — GPU bilgi yükleme düzeltmesi
 - Sistem raporu paylaşımı GPU bilgisi beklerken ekranın GPU bilgi alanı referansının kaybolması düzeltildi.
