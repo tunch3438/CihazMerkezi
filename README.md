@@ -27,7 +27,7 @@ Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sens
 Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 
 - [x] **Yenileme davranışı:** Yenilemede bölüm seçiminin rengini, dikey kaydırma konumunu, yatay menü konumunu ve sabitleme dönüş konumunu sıfırla.
-- [ ] **Sıcaklık doğruluğu:** Üreticiye özel termal dosyalarda sıcaklık birimini güvenli biçimde doğrula; hatalı değer gösterme.
+- [x] **Sıcaklık doğruluğu:** CPU/SoC termal bölgeleri tam terimlerle seçilir; miliderece ve derece Celsius biçimleri ayrı doğrulanır, belirsiz veya makul aralık dışı değerler gösterilmez. Gerçek cihaz testi bekliyor.
 - [ ] **Sistem raporu:** Rapor hazırlanırken GPU bilgisi gibi henüz yüklenmemiş değerleri doğru şekilde tamamla veya erişilemediğini belirt.
 - [ ] **Performans testi:** CPU, RAM ve depolama sonuçlarını ayrı tut; genel puanlama yöntemini açıklanabilir hâle getir.
 - [ ] **Ekran:** Ekran yenileme hızını (Hz) görünür sistem bilgilerine ekle.
