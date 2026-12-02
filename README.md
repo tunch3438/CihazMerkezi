@@ -31,7 +31,7 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - [x] **Sistem raporu:** GPU bilgisi henüz yükleniyorsa rapor paylaşımı bekletilir; sorgu tamamlandığında rapor açılır, bilgi alınamazsa sonuç açıkça rapora yazılır.
 - [x] **Performans testi:** CPU, RAM ve depolama ayrı ölçülür; RAM ve depolama hızları MiB/sn olarak doğru etiketlenir; açıklanmayan birleşik puan kaldırılır. Kısa test sınırları ve ölçüm yöntemi arayüzde açıklanır.
 - [x] **Ekran:** Etkin ekran yenileme hızı (Hz) ekran bölümüne ve paylaşılan sistem raporuna eklendi. Adaptif ekranlarda değer kullanım sırasında değişebilir.
-- [ ] **GPU bilgisi:** GPU modeli/renderer bilgisini GPU kullanım yüzdesinden açıkça ayır; desteklenmeyen yük ölçümünü varmış gibi gösterme.
+- [x] **GPU bilgisi:** Grafik işleyici (OpenGL) bilgisi GPU kullanım yüzdesinden ayrıldı; bu uygulamada GPU yükünün ölçülmediği ekranda ve sistem raporunda açıkça belirtiliyor.
 - [ ] **Arka plan işlemleri:** Activity kapanırken veya uygulama arka plana geçerken gereksiz test ve sorgu işlemlerini güvenli biçimde durdur.
 
 ## Veri doğruluğu ve gizlilik
