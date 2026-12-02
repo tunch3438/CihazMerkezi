@@ -2,7 +2,7 @@
 
 Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-**Mevcut uygulama sürümü: 0.1.0**
+**Mevcut uygulama sürümü: 0.1.1**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -36,7 +36,7 @@ Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sens
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.0`
+- **Sürüm:** `0.1.1`
 
 ## APK oluşturma ve indirme
 
