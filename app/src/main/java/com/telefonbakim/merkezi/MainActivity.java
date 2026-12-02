@@ -745,7 +745,13 @@ public class MainActivity extends Activity {
             chips.addView(chip, cp);
             chip.setClickable(true);
             chip.setFocusable(true);
-            chip.setOnClickListener(v -> scrollToSection(item[1]));
+            chip.setOnClickListener(v -> {
+                chip.animate().cancel();
+                chip.setScaleX(0.96f);
+                chip.setScaleY(0.96f);
+                chip.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+                scrollToSection(item[1]);
+            });
         }
     }
 
