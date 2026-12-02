@@ -81,9 +81,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        configureSystemBars();
         Shizuku.addRequestPermissionResultListener(permissionListener);
-        buildShell(); loadApps(); showCleaning();
+        buildShell(); configureSystemBars(); loadApps(); showCleaning();
     }
 
     @Override protected void onDestroy() {
@@ -98,22 +97,22 @@ public class MainActivity extends Activity {
     private void configureSystemBars() {
         final int systemBarColor = Color.rgb(7, 13, 29);
         if (Build.VERSION.SDK_INT >= 35) {
-            // Android 15 enforces edge-to-edge for targetSdk 35; keep content clear of system bars.
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-            getWindow().setStatusBarColor(Color.TRANSPARENT);
-            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            getWindow().setDecorFitsSystemWindows(false);
+            setTransparentSystemBars();
             root.setOnApplyWindowInsetsListener((view, insets) -> {
-                int top = insets.getSystemWindowInsetTop();
-                int bottom = insets.getSystemWindowInsetBottom();
-                view.setPadding(dp(16), top + dp(14), dp(16), bottom + dp(10));
+                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                view.setPadding(dp(16), bars.top + dp(14), dp(16), bars.bottom + dp(10));
                 return insets;
             });
         } else {
             setLegacySystemBarColors(systemBarColor);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setTransparentSystemBars() {
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
     }
 
     @SuppressWarnings("deprecation")
