@@ -1,11 +1,10 @@
-name: Android APK
+name: Telefon Bakim Merkezi - Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-      - sistem-bilgisi-yeni
 
 permissions:
   contents: read
@@ -16,10 +15,10 @@ concurrency:
 
 jobs:
   build:
+    name: APK derle
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    timeout-minutes: 30
+
     steps:
       - name: Kaynak kodunu al
         uses: actions/checkout@v4
@@ -30,35 +29,32 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK lisanslarini kabul et
-        run: |
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v4
 
-      - name: Android SDK bilesenlerini yukle
-        run: |
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Android SDK 35 bilesenlerini kur
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Gradle 8.7 indir
-        run: |
-          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.7-bin.zip --output "$RUNNER_TEMP/gradle.zip"
-          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+      - name: Gradle 8.7 kur ve onbellegi ayarla
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.7"
 
-      - name: APK derle
-        run: |
-          "$RUNNER_TEMP/gradle-8.7/bin/gradle" --no-daemon --stacktrace assembleDebug
+      - name: Debug APK olustur
+        run: gradle --no-daemon --stacktrace assembleDebug
 
-      - name: APK paketini dogrula
+      - name: APK dosyasini dogrula
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          head -n 1 "$RUNNER_TEMP/apk-badging.txt"
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 1
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK"
 
-      - name: APK dosyasini yukle
-        uses: actions/upload-artifact@v7
+      - name: APK dosyasini yayinla
+        uses: actions/upload-artifact@v4
         with:
-          name: Telefon-Bakim-Merkezi-sistem-bilgisi-0.1.0
+          name: Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
