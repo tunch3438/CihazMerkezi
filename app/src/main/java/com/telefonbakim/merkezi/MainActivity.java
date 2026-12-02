@@ -47,6 +47,9 @@ import androidx.core.view.WindowCompat;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.io.BufferedOutputStream;
+import java.io.FileOutputStream;
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 import java.util.LinkedHashMap;
@@ -122,6 +125,7 @@ public class MainActivity extends Activity {
         addBatterySection();
         addThermalSection();
         addSensorsSection();
+        addPerformancePanel();
 
         Button refresh = new Button(this);
         refresh.setText("Bilgileri yenile");
@@ -161,6 +165,70 @@ public class MainActivity extends Activity {
         addBatterySection();
         addThermalSection();
         addSensorsSection();
+    }
+
+    private TextView cpuBenchText, ramBenchText, diskBenchText, scoreBenchText, historyBenchText;
+    private void addPerformancePanel() {
+        LinearLayout panel = panel("PERFORMANS");
+        cpuBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "CPU testi", cpuBenchText);
+        ramBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "RAM testi", ramBenchText);
+        diskBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "Depolama yazma testi", diskBenchText);
+        scoreBenchText = text("—", 20, TEAL, true); addRowView(panel, "Yerel performans puanı", scoreBenchText);
+        historyBenchText = text(loadBenchmarkHistory(), 10, MUTED, false); addRowView(panel, "Son test geçmişi", historyBenchText);
+        Button run = new Button(this); run.setText("Performans testini başlat"); run.setAllCaps(false);
+        run.setOnClickListener(v -> runBenchmarks(run));
+        panel.addView(run, params(-1, dp(46), dp(8), 0, 0, 0));
+        TextView note = text("Kısa süreli işlem yükü ve geçici dosya kullanılır. Puan yalnızca bu uygulamanın yerel ölçümüdür; cihazlar arası kesin kıyas değildir.", 10, MUTED, false);
+        note.setPadding(0, dp(8), 0, 0); panel.addView(note);
+    }
+
+    private void runBenchmarks(Button button) {
+        button.setEnabled(false); button.setText("Test çalışıyor…");
+        new Thread(() -> {
+            long cpuStart = System.nanoTime(); int primes = 0; int number = 2;
+            while (System.nanoTime() - cpuStart < 900_000_000L) { if (isPrime(number)) primes++; number++; }
+            double cpuRate = primes / 0.9d;
+            long ramStart = System.nanoTime(); byte[] memory = new byte[8 * 1024 * 1024];
+            for (int i = 0; i < memory.length; i += 4096) memory[i] = (byte) (i & 0xff);
+            double ramSeconds = Math.max(0.001d, (System.nanoTime() - ramStart) / 1_000_000_000d);
+            double ramSpeed = 8d / ramSeconds;
+            long diskStart = System.nanoTime(); double diskSpeed = 0; File temp = null;
+            try {
+                temp = new File(getCacheDir(), "tbm-benchmark.tmp");
+                BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(temp));
+                byte[] chunk = new byte[65536];
+                for (int i = 0; i < 32; i++) out.write(chunk);
+                out.flush(); out.close();
+                double seconds = Math.max(0.001d, (System.nanoTime() - diskStart) / 1_000_000_000d);
+                diskSpeed = 2d / seconds;
+            } catch (Exception ignored) { } finally { if (temp != null) temp.delete(); }
+            int score = (int) Math.max(0, Math.round(cpuRate / 10d + ramSpeed * 2d + diskSpeed));
+            final double c = cpuRate, r = ramSpeed, d = diskSpeed; final int finalScore = score;
+            String old = loadBenchmarkHistory();
+            String entry = finalScore + " puan • " + new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new java.util.Date());
+            String history = entry + (old.isEmpty() ? "" : "\n" + old);
+            String[] rows = history.split("\n"); StringBuilder kept = new StringBuilder();
+            for (int i = 0; i < Math.min(5, rows.length); i++) { if (i > 0) kept.append("\n"); kept.append(rows[i]); }
+            getSharedPreferences("benchmark", MODE_PRIVATE).edit().putString("history", kept.toString()).apply();
+            runOnUiThread(() -> {
+                if (cpuBenchText != null) cpuBenchText.setText(String.format(Locale.getDefault(), "%.0f asal sayı/sn", c));
+                if (ramBenchText != null) ramBenchText.setText(String.format(Locale.getDefault(), "%.1f MB/sn", r));
+                if (diskBenchText != null) diskBenchText.setText(d > 0 ? String.format(Locale.getDefault(), "%.1f MB/sn", d) : "Test tamamlanamadı");
+                if (scoreBenchText != null) scoreBenchText.setText(String.valueOf(finalScore));
+                if (historyBenchText != null) historyBenchText.setText(kept.toString());
+                button.setEnabled(true); button.setText("Performans testini tekrar çalıştır");
+            });
+        }).start();
+    }
+
+    private boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int i = 2; i * i <= n; i++) if (n % i == 0) return false;
+        return true;
+    }
+
+    private String loadBenchmarkHistory() {
+        return getSharedPreferences("benchmark", MODE_PRIVATE).getString("history", "Henüz test geçmişi yok.");
     }
 
     private void addScreenPanel() {
@@ -576,7 +644,7 @@ public class MainActivity extends Activity {
         String[][] items = {
                 {"Canlı", "CANLI İZLEME"}, {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
                 {"Depolama", "DEPOLAMA"}, {"Ekran", "EKRAN"}, {"Batarya", "BATARYA"},
-                {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}
+                {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}, {"Performans", "PERFORMANS"}
         };
         for (String[] item : items) {
             TextView chip = text(item[0], 12, WHITE, true);
