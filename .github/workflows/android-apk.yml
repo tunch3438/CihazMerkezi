@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
-      - master
+      - sistem-bilgisi-yeni
 
 permissions:
   contents: read
@@ -21,11 +20,8 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - name: Kaynak kodunu ZIP olarak al
-        run: |
-          curl --fail --location --retry 3 "https://codeload.github.com/tunch3438/TelefonBakimMerkezi/zip/refs/heads/main" --output "$RUNNER_TEMP/source.zip"
-          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/source"
-          cp -a "$RUNNER_TEMP/source/TelefonBakimMerkezi-main/." "$GITHUB_WORKSPACE/"
+      - name: Kaynak kodunu al
+        uses: actions/checkout@v4
 
       - name: Java 17 kur
         uses: actions/setup-java@v5
@@ -61,7 +57,7 @@ jobs:
       - name: APK dosyasini yukle
         uses: actions/upload-artifact@v7
         with:
-          name: Telefon-Bakim-Merkezi-debug-apk
+          name: Telefon-Bakim-Merkezi-sistem-bilgisi-0.1.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
