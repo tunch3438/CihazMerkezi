@@ -948,9 +948,10 @@ public class MainActivity extends Activity {
         String normalized = type.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
         if (normalized.isEmpty()) return false;
 
+        // Yalnızca açıkça CPU/SoC/AP olarak tanımlanan bölgeleri kabul et.
+        // "cluster" ve "tsens" tek başına GPU veya başka bileşenleri de gösterebilir.
         for (String token : normalized.split("\\s+")) {
-            if ("cpu".equals(token) || "soc".equals(token) || "ap".equals(token)
-                    || "cluster".equals(token) || "tsens".equals(token)) {
+            if ("cpu".equals(token) || "soc".equals(token) || "ap".equals(token)) {
                 return true;
             }
         }
