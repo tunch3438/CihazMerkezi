@@ -33,6 +33,8 @@ import androidx.core.view.WindowCompat;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -46,6 +48,8 @@ public class MainActivity extends Activity {
     private LinearLayout activeDetail;
     private TextView activeArrow;
     private String activeSection=null;
+    private final Map<String,LinearLayout> sectionDetails=new HashMap<>();
+    private final Map<String,TextView> sectionArrows=new HashMap<>();
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -108,13 +112,13 @@ public class MainActivity extends Activity {
         LinearLayout row1=new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         body.addView(row1,params(-1,-2,0,0,0,dp(10)));
-        addMetric(row1,"BELLEK",availableRamShort(),"Kullanılabilir RAM","◫",BLUE,()->{});
-        addMetric(row1,"DEPOLAMA",storageFreeShort(),"Boş dahili alan","▤",TEAL,()->{});
+        addMetric(row1,"BELLEK",availableRamShort(),"Kullanılabilir RAM","◫",BLUE,()->toggleSection("BELLEK"));
+        addMetric(row1,"DEPOLAMA",storageFreeShort(),"Boş dahili alan","▤",TEAL,()->toggleSection("DEPOLAMA"));
         LinearLayout row2=new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         body.addView(row2,params(-1,-2,0,0,0,dp(18)));
-        addMetric(row2,"İŞLEMCİ",cpuSummary(),"CPU durumu","⌁",Color.rgb(173,133,255),()->{});
-        addMetric(row2,"EKRAN",screenRefresh(),"Yenileme hızı","▣",Color.rgb(255,177,94),()->{});
+        addMetric(row2,"İŞLEMCİ",cpuSummary(),"CPU durumu","⌁",Color.rgb(173,133,255),()->toggleSection("İŞLEMCİ"));
+        addMetric(row2,"EKRAN",screenRefresh(),"Yenileme hızı","▣",Color.rgb(255,177,94),()->toggleSection("EKRAN"));
 
         body.addView(text("DONANIM VE SİSTEM",10,MUTED,true),params(-1,-2,0,0,0,dp(10)));
         addNavigationCard(body,"Batarya","Şarj, sıcaklık ve pil durumu","ϟ",TEAL,"BATARYA");
@@ -225,44 +229,51 @@ public class MainActivity extends Activity {
         TextView arrow=text("⌄",22,MUTED,true);
         card.addView(arrow);
         LinearLayout detail=column();
+        sectionDetails.put(section,detail);
+        sectionArrows.put(section,arrow);
         detail.setVisibility(View.GONE);
         detail.setAlpha(0f);
         detail.setPadding(dp(10),dp(12),dp(10),dp(4));
         detail.setBackground(rounded(Color.rgb(12,23,42),Color.rgb(35,55,82),16));
         LinearLayout.LayoutParams detailParams=params(-1,-2,dp(7),0,0,0);
         wrapper.addView(detail,detailParams);
-        card.setOnClickListener(v->{
-            if(activeDetail==detail){
-                detail.animate().alpha(0f).translationY(-dp(8)).setDuration(170).withEndAction(()->{
-                    detail.setVisibility(View.GONE);
-                    detail.setTranslationY(0);
-                }).start();
-                arrow.setText("⌄");
-                activeDetail=null;
-                activeArrow=null;
-                activeSection=null;
-                return;
-            }
-            if(activeDetail!=null){
-                activeDetail.setVisibility(View.GONE);
-                if(activeArrow!=null) activeArrow.setText("⌄");
-                activeDetail.setAlpha(0f);
-                activeDetail.setTranslationY(0);
-            }
-            activeDetail=detail;
-            activeArrow=arrow;
-            activeSection=section;
-            detail.removeAllViews();
-            addDetailContent(detail,section);
-            detail.setVisibility(View.VISIBLE);
-            detail.setAlpha(0f);
-            detail.setTranslationY(dp(12));
-            detail.animate().alpha(1f).translationY(0).setDuration(240)
-                    .setInterpolator(new DecelerateInterpolator()).start();
-            arrow.setText("⌃");
-        });
+        card.setOnClickListener(v->toggleSection(section));
         card.setForeground(ripple());
         animateIn(wrapper,parent.getChildCount()-1);
+    }
+
+    private void toggleSection(String section) {
+        LinearLayout detail=sectionDetails.get(section);
+        TextView arrow=sectionArrows.get(section);
+        if(detail==null) return;
+        if(activeDetail==detail){
+            detail.animate().alpha(0f).translationY(-dp(8)).setDuration(170).withEndAction(()->{
+                detail.setVisibility(View.GONE);
+                detail.setTranslationY(0);
+            }).start();
+            if(arrow!=null) arrow.setText("⌄");
+            activeDetail=null;
+            activeArrow=null;
+            activeSection=null;
+            return;
+        }
+        if(activeDetail!=null){
+            activeDetail.setVisibility(View.GONE);
+            activeDetail.setAlpha(0f);
+            activeDetail.setTranslationY(0);
+            if(activeArrow!=null) activeArrow.setText("⌄");
+        }
+        activeDetail=detail;
+        activeArrow=arrow;
+        activeSection=section;
+        detail.removeAllViews();
+        addDetailContent(detail,section);
+        detail.setVisibility(View.VISIBLE);
+        detail.setAlpha(0f);
+        detail.setTranslationY(dp(12));
+        detail.animate().alpha(1f).translationY(0).setDuration(240)
+                .setInterpolator(new DecelerateInterpolator()).start();
+        if(arrow!=null) arrow.setText("⌃");
     }
 
     private void addCpuInfo(LinearLayout parent) {
