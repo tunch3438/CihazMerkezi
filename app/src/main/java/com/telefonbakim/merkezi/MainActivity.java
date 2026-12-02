@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().setStatusBarColor(Color.rgb(7, 13, 29)); getWindow().setNavigationBarColor(Color.rgb(7, 13, 29));
+        configureSystemBars();
         Shizuku.addRequestPermissionResultListener(permissionListener);
         buildShell(); loadApps(); showCleaning();
     }
@@ -92,6 +92,34 @@ public class MainActivity extends Activity {
             try { Shizuku.unbindUserService(userServiceArgs(), userServiceConnection, true); } catch (Exception ignored) {}
         }
         super.onDestroy();
+    }
+
+
+    private void configureSystemBars() {
+        final int systemBarColor = Color.rgb(7, 13, 29);
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15 enforces edge-to-edge for targetSdk 35; keep content clear of system bars.
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                int top = insets.getSystemWindowInsetTop();
+                int bottom = insets.getSystemWindowInsetBottom();
+                view.setPadding(dp(16), top + dp(14), dp(16), bottom + dp(10));
+                return insets;
+            });
+        } else {
+            setLegacySystemBarColors(systemBarColor);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setLegacySystemBarColors(int color) {
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
     }
 
     private void buildShell() {
