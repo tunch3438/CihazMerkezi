@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Kaynak kodunu al
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Java 17 kur
         uses: actions/setup-java@v4
