@@ -246,62 +246,114 @@ public class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, "Sistem raporunu paylaş"));
     }
 
-    private TextView cpuBenchText, ramBenchText, diskBenchText, scoreBenchText, historyBenchText;
+    private TextView cpuBenchText, ramBenchText, diskBenchText, benchmarkNoteText, historyBenchText;
+
     private void addPerformancePanel() {
         LinearLayout panel = panel("PERFORMANS");
-        addDescription(panel, "İşlemci hesaplama, RAM'e veri yazma ve geçici dosyayı diske senkronize etme testleri yapar. Sonuçlar yaklaşık yerel ölçümlerdir; cihazlar arası kesin kıyas değildir.");
-        cpuBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "CPU testi", cpuBenchText);
-        ramBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "RAM testi", ramBenchText);
-        diskBenchText = text("Henüz test yapılmadı", 12, WHITE, true); addRowView(panel, "Depolama yazma testi", diskBenchText);
-        scoreBenchText = text("—", 20, TEAL, true); addRowView(panel, "Yerel performans puanı", scoreBenchText);
-        historyBenchText = text(loadBenchmarkHistory(), 10, MUTED, false); addRowView(panel, "Son test geçmişi", historyBenchText);
-        Button run = new Button(this); run.setText("Performans testini başlat"); run.setAllCaps(false);
+        addDescription(panel, "CPU hesaplama, RAM yazma ve uygulama önbelleğine dosya yazıp senkronize etme testlerini ayrı ayrı ölçer. Sonuçlar yaklaşık yerel ölçümlerdir; cihazlar arası kesin kıyas değildir.");
+        cpuBenchText = text("Henüz test yapılmadı", 12, WHITE, true);
+        addRowView(panel, "CPU testi", cpuBenchText);
+        ramBenchText = text("Henüz test yapılmadı", 12, WHITE, true);
+        addRowView(panel, "RAM yazma testi", ramBenchText);
+        diskBenchText = text("Henüz test yapılmadı", 12, WHITE, true);
+        addRowView(panel, "Depolama yazma testi", diskBenchText);
+        benchmarkNoteText = text("Toplam puan kullanılmıyor; üç ölçüm ayrı değerlendirilir.", 11, TEAL, true);
+        addRowView(panel, "Değerlendirme", benchmarkNoteText);
+        historyBenchText = text(loadBenchmarkHistory(), 10, MUTED, false);
+        addRowView(panel, "Son test geçmişi", historyBenchText);
+        Button run = new Button(this);
+        run.setText("Performans testini başlat");
+        run.setAllCaps(false);
         run.setOnClickListener(v -> runBenchmarks(run));
         panel.addView(run, params(-1, dp(46), dp(8), 0, 0, 0));
-        TextView note = text("Kısa süreli işlem yükü ve geçici dosya kullanılır. Puan yalnızca bu uygulamanın yerel ölçümüdür; cihazlar arası kesin kıyas değildir.", 10, MUTED, false);
-        note.setPadding(0, dp(8), 0, 0); panel.addView(note);
+        TextView note = text("CPU: 0,9 saniyelik asal sayı hesabı (asal sayı/sn). RAM: 8 MiB belleğe yazma (MiB/sn). Depolama: önbelleğe 2 MiB yazıp diske senkronize etme (MiB/sn). Testler kısa ve sınırlıdır; sonuçlar sıcaklık, arka plan yükü ve depolama önbelleğinden etkilenebilir.", 10, MUTED, false);
+        note.setPadding(0, dp(8), 0, 0);
+        panel.addView(note);
     }
 
     private void runBenchmarks(Button button) {
-        button.setEnabled(false); button.setText("Test çalışıyor…");
+        button.setEnabled(false);
+        button.setText("Test çalışıyor…");
         new Thread(() -> {
-            long cpuStart = System.nanoTime(); int primes = 0; int number = 2;
-            while (System.nanoTime() - cpuStart < 900_000_000L) { if (isPrime(number)) primes++; number++; }
-            double cpuRate = primes / 0.9d;
-            long ramStart = System.nanoTime(); byte[] memory = new byte[8 * 1024 * 1024];
-            for (int i = 0; i < memory.length; i++) memory[i] = (byte) (i & 0xff);
-            double ramSeconds = Math.max(0.000001d, (System.nanoTime() - ramStart) / 1_000_000_000d);
-            double ramSpeed = 8d / ramSeconds;
-            long diskStart = System.nanoTime(); double diskSpeed = 0; File temp = null;
+            double cpuRate = 0d;
+            double ramSpeed = 0d;
+            double diskSpeed = -1d;
             try {
-                temp = new File(getCacheDir(), "tbm-benchmark.tmp");
-                FileOutputStream fileOut = new FileOutputStream(temp);
-                BufferedOutputStream out = new BufferedOutputStream(fileOut);
+                long cpuStart = System.nanoTime();
+                long cpuEndTarget = cpuStart + 900_000_000L;
+                int primes = 0;
+                int number = 2;
+                while (System.nanoTime() < cpuEndTarget) {
+                    if (isPrime(number)) primes++;
+                    number++;
+                }
+                double cpuSeconds = Math.max(0.000001d,
+                        (System.nanoTime() - cpuStart) / 1_000_000_000d);
+                cpuRate = primes / cpuSeconds;
+
+                byte[] memory = new byte[8 * 1024 * 1024];
+                long ramStart = System.nanoTime();
+                for (int i = 0; i < memory.length; i++) {
+                    memory[i] = (byte) (i & 0xff);
+                }
+                double ramSeconds = Math.max(0.000001d,
+                        (System.nanoTime() - ramStart) / 1_000_000_000d);
+                double ramMiB = memory.length / (1024d * 1024d);
+                ramSpeed = ramMiB / ramSeconds;
+
+                File temp = new File(getCacheDir(), "tbm-benchmark.tmp");
                 byte[] chunk = new byte[65536];
-                for (int i = 0; i < 32; i++) out.write(chunk);
-                out.flush();
-                fileOut.getFD().sync();
-                out.close();
-                double seconds = Math.max(0.000001d, (System.nanoTime() - diskStart) / 1_000_000_000d);
-                diskSpeed = 2d / seconds;
-            } catch (Exception ignored) { } finally { if (temp != null) temp.delete(); }
-            int score = (int) Math.max(0, Math.round(cpuRate / 10d + ramSpeed * 2d + diskSpeed));
-            final double c = cpuRate, r = ramSpeed, d = diskSpeed; final int finalScore = score;
+                long diskStart = System.nanoTime();
+                try (FileOutputStream fileOut = new FileOutputStream(temp);
+                     BufferedOutputStream out = new BufferedOutputStream(fileOut)) {
+                    for (int i = 0; i < 32; i++) out.write(chunk);
+                    out.flush();
+                    fileOut.getFD().sync();
+                    double diskSeconds = Math.max(0.000001d,
+                            (System.nanoTime() - diskStart) / 1_000_000_000d);
+                    diskSpeed = 2d / diskSeconds;
+                } finally {
+                    if (temp.exists() && !temp.delete()) temp.deleteOnExit();
+                }
+            } catch (Exception ignored) {
+                // Başarısız ölçüm ayrı gösterilir; eksik veri puana dönüştürülmez.
+            }
+
+            final double c = cpuRate;
+            final double r = ramSpeed;
+            final double d = diskSpeed;
+            String cpuResult = String.format(Locale.getDefault(), "%.0f asal sayı/sn", c);
+            String ramResult = String.format(Locale.getDefault(), "%.1f MiB/sn", r);
+            String diskResult = d >= 0
+                    ? String.format(Locale.getDefault(), "%.1f MiB/sn", d)
+                    : "Test tamamlanamadı";
+
             String old = loadBenchmarkHistory();
-            String entry = finalScore + " puan • " + new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new java.util.Date());
+            String entry = new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.getDefault())
+                    .format(new java.util.Date())
+                    + " • CPU " + cpuResult + " • RAM " + ramResult + " • Depolama " + diskResult;
             String history = entry + (old.isEmpty() ? "" : "\n" + old);
-            String[] rows = history.split("\n"); StringBuilder kept = new StringBuilder();
-            for (int i = 0; i < Math.min(5, rows.length); i++) { if (i > 0) kept.append("\n"); kept.append(rows[i]); }
-            getSharedPreferences("benchmark", MODE_PRIVATE).edit().putString("history", kept.toString()).apply();
+            String[] rows = history.split("\n");
+            StringBuilder kept = new StringBuilder();
+            for (int i = 0; i < Math.min(5, rows.length); i++) {
+                if (i > 0) kept.append("\n");
+                kept.append(rows[i]);
+            }
+            getSharedPreferences("benchmark", MODE_PRIVATE)
+                    .edit().putString("history", kept.toString()).apply();
+
             runOnUiThread(() -> {
-                if (cpuBenchText != null) cpuBenchText.setText(String.format(Locale.getDefault(), "%.0f asal sayı/sn", c));
-                if (ramBenchText != null) ramBenchText.setText(String.format(Locale.getDefault(), "%.1f MB/sn", r));
-                if (diskBenchText != null) diskBenchText.setText(d > 0 ? String.format(Locale.getDefault(), "%.1f MB/sn", d) : "Test tamamlanamadı");
-                if (scoreBenchText != null) scoreBenchText.setText(String.valueOf(finalScore));
+                if (cpuBenchText != null) cpuBenchText.setText(cpuResult);
+                if (ramBenchText != null) ramBenchText.setText(ramResult);
+                if (diskBenchText != null) diskBenchText.setText(diskResult);
+                if (benchmarkNoteText != null) {
+                    benchmarkNoteText.setText("Toplam puan yok • CPU, RAM ve depolama ayrı ölçülür.");
+                }
                 if (historyBenchText != null) historyBenchText.setText(kept.toString());
-                button.setEnabled(true); button.setText("Performans testini tekrar çalıştır");
+                button.setEnabled(true);
+                button.setText("Performans testini tekrar çalıştır");
             });
-        }).start();
+        }, "TBM-Benchmark").start();
     }
 
     private boolean isPrime(int n) {
