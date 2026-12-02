@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Kaynak kodunu al
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Java 17 kur
         uses: actions/setup-java@v5
