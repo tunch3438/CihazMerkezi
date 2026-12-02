@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION_NAME="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\\"]([^'\\"]+)['\\"]([[:space:]]*)$/\\1/p" app/build.gradle | head -n 1)"
+          VERSION_NAME="$(awk -F"'" '/^[[:space:]]*versionName[[:space:]]+/ { print $2; exit }' app/build.gradle)"
           test -n "$VERSION_NAME"
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "APK artifact surumu: $VERSION_NAME"
