@@ -220,6 +220,9 @@ public class MainActivity extends Activity {
         report.append("Dahili depolama: ").append(storageTotal()).append("\n");
         report.append("Boş depolama: ").append(storageFree()).append("\n");
         report.append("Ekran: ").append(screenResolution()).append("\n");
+        float reportRefreshRate = getWindowManager().getDefaultDisplay().getRefreshRate();
+        report.append("Ekran yenileme hızı: ").append(reportRefreshRate > 0f
+                ? String.format(Locale.getDefault(), "%.1f Hz", reportRefreshRate) : "Erişilemiyor").append("\n");
         report.append("GPU: ").append(cachedGpuInfo).append("\n");
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
@@ -374,6 +377,9 @@ public class MainActivity extends Activity {
         getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
         addRow(panel, "Piksel yoğunluğu", metrics.densityDpi + " dpi");
         addRow(panel, "Ekran ölçeği", String.format(Locale.getDefault(), "%.2fx", metrics.density));
+        float refreshRate = getWindowManager().getDefaultDisplay().getRefreshRate();
+        addRow(panel, "Yenileme hızı", refreshRate > 0f
+                ? String.format(Locale.getDefault(), "%.1f Hz", refreshRate) : "Erişilemiyor");
         addRow(panel, "Yön", getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? "Yatay" : "Dikey");
         Button color = new Button(this); color.setText("Renk testi"); color.setAllCaps(false);
         color.setOnClickListener(v -> showColorTest());
