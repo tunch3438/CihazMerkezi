@@ -49,3 +49,16 @@ GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalı
 5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
 
 Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
+
+## Son doğrulanan derleme
+
+- **Uygulama sürümü:** 0.1.1
+- **GitHub Actions çalıştırması:** [#107](https://github.com/tunch3438/TelefonBakimMerkezi/actions/runs/46874323705)
+- **Durum:** Başarılı
+- **Kontroller:** Lint, APK derleme, APK dosyası doğrulama ve artifact yayımlama adımları başarılı.
+- **Artifact:** `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.1`
+- **Paket boyutu:** 2.208.507 bayt (yaklaşık 2,11 MiB)
+- **SHA-256:** `e9dc79e4ece3d3d68b39994faefd2ca9bbfe8c1a8ef74bc0fa263ec0b3541770`
+- **Artifact son kullanma tarihi:** 16 Aralık 2026 (UTC)
+
+Bu kayıt, GitHub Actions tarafından üretilen 0.1.1 APK paketinin derleme ve dosya doğrulama adımlarının başarılı olduğunu belirtir. Gerçek cihaz uyumluluk testi yerine geçmez.
