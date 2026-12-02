@@ -578,7 +578,10 @@ public class MainActivity extends Activity {
         BatteryManager bm=(BatteryManager)getSystemService(BATTERY_SERVICE);
         if (bm != null && Build.VERSION.SDK_INT >= 21) {
             int current = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-            addRow(panel,"Anlık akım",current == Integer.MIN_VALUE ? "Erişilemiyor" : String.format(Locale.getDefault(),"%.0f mA",Math.abs(current)/1000f));
+            String currentText = current == Integer.MIN_VALUE ? "Erişilemiyor" :
+                    String.format(Locale.getDefault(), "%.0f mA • %s", Math.abs(current) / 1000f,
+                            current > 0 ? "Bataryaya doğru (şarj)" : current < 0 ? "Bataryadan dışarı (deşarj)" : "Akım yok");
+            addRow(panel,"Anlık akım",currentText);
         }
         long full = readSysfsValue(
                 "/sys/class/power_supply/battery/charge_full",
