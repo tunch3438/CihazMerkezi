@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Kaynak kodunu al
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
 
       - name: Java 17 kur
         uses: actions/setup-java@v5
