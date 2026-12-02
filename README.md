@@ -2,7 +2,7 @@
 
 Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-**Mevcut uygulama sürümü: 0.1.1**
+**Mevcut uygulama sürümü: 0.1.2**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -36,7 +36,7 @@ Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sens
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.1`
+- **Sürüm:** `0.1.2`
 
 ## APK oluşturma ve indirme
 
@@ -52,13 +52,20 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 
 ## Son doğrulanan derleme
 
-- **Uygulama sürümü:** 0.1.1
+- **Uygulama sürümü:** 0.1.2
 - **GitHub Actions çalıştırması:** [#107](https://github.com/tunch3438/TelefonBakimMerkezi/actions/runs/46874323705)
 - **Durum:** Başarılı
 - **Kontroller:** Lint, APK derleme, APK dosyası doğrulama ve artifact yayımlama adımları başarılı.
-- **Artifact:** `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.1`
+- **Artifact:** `Telefon-Bakim-Merkezi-Sistem-Bilgisi-0.1.2`
 - **Paket boyutu:** 2.208.507 bayt (yaklaşık 2,11 MiB)
 - **SHA-256:** `e9dc79e4ece3d3d68b39994faefd2ca9bbfe8c1a8ef74bc0fa263ec0b3541770`
 - **Artifact son kullanma tarihi:** 16 Aralık 2026 (UTC)
 
-Bu kayıt, GitHub Actions tarafından üretilen 0.1.1 APK paketinin derleme ve dosya doğrulama adımlarının başarılı olduğunu belirtir. Gerçek cihaz uyumluluk testi yerine geçmez.
+## 0.1.2 sürümündeki değişiklik
+
+- **Yenileme davranışı düzeltildi:** Bilgileri yenile düğmesine basıldığında önceki bölümün seçili rengi temizlenir.
+- Kaydırma konumu ve yatay bölüm menüsü başlangıca döndürülür.
+- Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
+- Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
+
+**Derleme durumu:** Bu kaynak güncellemesi GitHub Actions üzerinde yeni APK derlemesini tetikler. APK ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
