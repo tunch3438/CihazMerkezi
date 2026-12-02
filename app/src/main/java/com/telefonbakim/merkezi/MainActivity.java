@@ -15,6 +15,12 @@ import android.os.Environment;
 import android.os.StatFs;
 import android.os.SystemClock;
 import android.os.PowerManager;
+import android.opengl.EGL10;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -205,6 +211,47 @@ public class MainActivity extends Activity {
         return -1;
     }
 
+    private String gpuInfo() {
+        EGL10 egl = null;
+        EGLDisplay display = null;
+        EGLContext context = null;
+        EGLSurface surface = null;
+        try {
+            egl = (EGL10) EGLContext.getEGL();
+            display = egl.eglGetDisplay(EGL10.EGL_DEFAULT_DISPLAY);
+            int[] version = new int[2];
+            if (display == EGL10.EGL_NO_DISPLAY || !egl.eglInitialize(display,version))
+                return "Grafik bilgisi alınamadı";
+            int[] configAttrs = {EGL10.EGL_RENDERABLE_TYPE,4,EGL10.EGL_NONE};
+            EGLConfig[] configs = new EGLConfig[1];
+            int[] count = new int[1];
+            if (!egl.eglChooseConfig(display,configAttrs,configs,1,count) || count[0] == 0)
+                return "OpenGL ES bilgisi alınamadı";
+            int[] contextAttrs = {0x3098,2,EGL10.EGL_NONE};
+            context = egl.eglCreateContext(display,configs[0],EGL10.EGL_NO_CONTEXT,contextAttrs);
+            int[] surfaceAttrs = {EGL10.EGL_WIDTH,1,EGL10.EGL_HEIGHT,1,EGL10.EGL_NONE};
+            surface = egl.eglCreatePbufferSurface(display,configs[0],surfaceAttrs);
+            if (context == EGL10.EGL_NO_CONTEXT || surface == EGL10.EGL_NO_SURFACE ||
+                    !egl.eglMakeCurrent(display,surface,surface,context))
+                return "Grafik bilgisi alınamadı";
+            String renderer = GLES20.glGetString(GLES20.GL_RENDERER);
+            String versionText = GLES20.glGetString(GLES20.GL_VERSION);
+            if (renderer == null || renderer.trim().isEmpty()) return "Üretici tarafından erişime açılmamış";
+            return versionText == null ? renderer : renderer + " • " + versionText;
+        } catch (Exception e) {
+            return "Erişilemiyor";
+        } finally {
+            if (egl != null && display != null && display != EGL10.EGL_NO_DISPLAY) {
+                try {
+                    egl.eglMakeCurrent(display,EGL10.EGL_NO_SURFACE,EGL10.EGL_NO_SURFACE,EGL10.EGL_NO_CONTEXT);
+                    if (surface != null && surface != EGL10.EGL_NO_SURFACE) egl.eglDestroySurface(display,surface);
+                    if (context != null && context != EGL10.EGL_NO_CONTEXT) egl.eglDestroyContext(display,context);
+                    egl.eglTerminate(display);
+                } catch (Exception ignored) { }
+            }
+        }
+    }
+
     private String readSocTemperature() {
         try {
             java.io.File thermal = new java.io.File("/sys/class/thermal");
@@ -260,7 +307,7 @@ public class MainActivity extends Activity {
         addRow(panel,"İşlemci / SoC sıcaklığı",readSocTemperature());
         cpuUsageValue=text("Ölçülüyor…",13,TEAL,true);
         addRowView(panel,"Anlık CPU kullanımı",cpuUsageValue);
-        addRow(panel,"GPU modeli","Android standart API ile doğrudan sunulmuyor");
+        addRow(panel,"GPU / grafik işlemcisi",gpuInfo());
     }
 
     private void addSensorsSection() {
