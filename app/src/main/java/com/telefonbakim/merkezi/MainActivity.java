@@ -370,7 +370,7 @@ public class MainActivity extends Activity {
         percentText.setPadding(0, dp(5), 0, dp(4));
         panel.addView(percentText);
         ProgressBar bar = liveBar();
-        bar.setProgress(percent);
+        bar.setProgress(percent, true);
         panel.addView(bar, new LinearLayout.LayoutParams(-1, dp(8)));
     }
     private void addLiveMonitorSection() {
@@ -523,6 +523,12 @@ public class MainActivity extends Activity {
                 status==BatteryManager.BATTERY_STATUS_DISCHARGING ? "Deşarj oluyor" :
                 status==BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "Şarj olmuyor" : "Bilinmiyor";
         addRow(panel,"Şarj durumu",state);
+        int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+        String powerSource = plugged == BatteryManager.BATTERY_PLUGGED_USB ? "USB" :
+                plugged == BatteryManager.BATTERY_PLUGGED_AC ? "Adaptör" :
+                Build.VERSION.SDK_INT >= 17 && plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "Kablosuz" :
+                plugged == 0 ? "Harici güç bağlı değil" : "Diğer";
+        addRow(panel,"Güç kaynağı",powerSource);
         int health = battery.getIntExtra(BatteryManager.EXTRA_HEALTH,-1);
         addRow(panel,"Android pil durumu",batteryHealth(health));
         int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);
@@ -670,6 +676,10 @@ public class MainActivity extends Activity {
             }
         } else addRow(panel,"Termal durum","Bu Android sürümünde sunulmuyor");
         addRow(panel,"İşlemci / SoC sıcaklığı",readSocTemperature());
+        PowerManager powerManager=(PowerManager)getSystemService(POWER_SERVICE);
+        if (powerManager != null) {
+            addRow(panel,"Güç tasarrufu modu",powerManager.isPowerSaveMode() ? "Açık" : "Kapalı");
+        }
         cpuUsageValue=text("Ölçülüyor…",13,TEAL,true);
         addRowView(panel,"Anlık CPU kullanımı",cpuUsageValue);
         addRow(panel,"GPU / grafik işlemcisi",gpuInfo());
