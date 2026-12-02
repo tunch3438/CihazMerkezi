@@ -147,7 +147,11 @@ public class MainActivity extends Activity {
             content.removeAllViews();
             sectionTargets.clear();
             pinnedSection = null;
+            returnScrollY = 0;
+            updateNavigationSelection(null);
             buildContentAgain();
+            scroll.post(() -> scroll.scrollTo(0, 0));
+            if (navigationScroll != null) navigationScroll.scrollTo(0, 0);
             refreshCpuUsage();
         });
         root.addView(refresh,params(-1,dp(50),0,dp(12),0,0));
