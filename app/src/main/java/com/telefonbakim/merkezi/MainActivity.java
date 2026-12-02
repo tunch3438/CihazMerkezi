@@ -835,7 +835,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadGpuInfoAsync(TextView target) {
-        gpuInfoTarget = target;
+        if (target != null) gpuInfoTarget = target;
         if (!activityStarted || isFinishing() || isDestroyed()) return;
         if (!"Ölçülüyor…".equals(cachedGpuInfo)) {
             if (target != null) target.setText(cachedGpuInfo);
