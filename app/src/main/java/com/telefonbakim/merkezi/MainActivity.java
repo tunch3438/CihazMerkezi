@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private static final int WHITE=Color.rgb(241,247,255), MUTED=Color.rgb(151,172,201);
     private static final int TEAL=Color.rgb(45,224,199), BLUE=Color.rgb(63,145,255);
     private FrameLayout host;
+    private ScrollView homeScroll;
     private LinearLayout page;
     private TextView cpuValue;
     private int pageIndex=0;
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
         pageIndex=0;
         LinearLayout screen=screen();
         ScrollView scroll=new ScrollView(this);
+        homeScroll=scroll;
         scroll.setFillViewport(true);
         screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout body=column();
@@ -295,6 +297,8 @@ public class MainActivity extends Activity {
         detail.animate().alpha(1f).translationY(0).setDuration(240)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if(arrow!=null) arrow.setText("⌃");
+        // Bölüm açıldığında ana ekranı en üste taşı.
+        if(homeScroll!=null) homeScroll.post(()->homeScroll.smoothScrollTo(0,0));
     }
 
     private void addCpuInfo(LinearLayout parent) {
