@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     private final int TEAL = Color.rgb(45,224,199), BLUE = Color.rgb(56,139,255);
     private LinearLayout root, content;
     private ScrollView scroll;
+    private HorizontalScrollView navigationScroll;
+    private final Map<String, TextView> navigationChips = new LinkedHashMap<>();
     private final Map<String, View> sectionTargets = new LinkedHashMap<>();
     private String pinnedSection = null;
     private int returnScrollY = 0;
@@ -721,15 +723,16 @@ public class MainActivity extends Activity {
     }
 
     private void addSectionNavigation() {
-        HorizontalScrollView navigation = new HorizontalScrollView(this);
-        navigation.setHorizontalScrollBarEnabled(false);
-        navigation.setFillViewport(false);
+        navigationChips.clear();
+        navigationScroll = new HorizontalScrollView(this);
+        navigationScroll.setHorizontalScrollBarEnabled(false);
+        navigationScroll.setFillViewport(false);
         LinearLayout.LayoutParams navParams = params(-1, dp(48), 0, 0, 0, dp(10));
-        root.addView(navigation, navParams);
+        root.addView(navigationScroll, navParams);
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         chips.setGravity(Gravity.CENTER_VERTICAL);
-        navigation.addView(chips, new HorizontalScrollView.LayoutParams(-2, -1));
+        navigationScroll.addView(chips, new HorizontalScrollView.LayoutParams(-2, -1));
         String[][] items = {
                 {"Canlı", "CANLI İZLEME"}, {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
                 {"Depolama", "DEPOLAMA"}, {"Ekran", "EKRAN"}, {"Batarya", "BATARYA"},
@@ -743,6 +746,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, dp(38));
             cp.rightMargin = dp(8);
             chips.addView(chip, cp);
+            navigationChips.put(item[1], chip);
             chip.setClickable(true);
             chip.setFocusable(true);
             chip.setOnClickListener(v -> {
@@ -760,11 +764,13 @@ public class MainActivity extends Activity {
         if (target == null || scroll == null) return;
         if (heading.equals(pinnedSection)) {
             pinnedSection = null;
+            updateNavigationSelection(null);
             scroll.smoothScrollTo(0, returnScrollY);
             return;
         }
         if (pinnedSection == null) returnScrollY = scroll.getScrollY();
         pinnedSection = heading;
+        updateNavigationSelection(heading);
         target.post(() -> {
             int[] location = new int[2];
             target.getLocationInWindow(location);
@@ -772,7 +778,22 @@ public class MainActivity extends Activity {
             scroll.getLocationInWindow(scrollLocation);
             int destination = Math.max(0, scroll.getScrollY() + location[1] - scrollLocation[1] - dp(8));
             scroll.smoothScrollTo(0, destination);
+            TextView selected = navigationChips.get(heading);
+            if (selected != null && navigationScroll != null) {
+                int horizontalTarget = Math.max(0, selected.getLeft() - (navigationScroll.getWidth() - selected.getWidth()) / 2);
+                navigationScroll.smoothScrollTo(horizontalTarget, 0);
+            }
         });
+    }
+
+    private void updateNavigationSelection(String selectedHeading) {
+        for (Map.Entry<String, TextView> entry : navigationChips.entrySet()) {
+            boolean selected = entry.getKey().equals(selectedHeading);
+            TextView chip = entry.getValue();
+            chip.setTextColor(selected ? Color.rgb(7, 20, 35) : WHITE);
+            chip.setBackground(card(selected ? TEAL : Color.rgb(23, 43, 68),
+                    selected ? TEAL : Color.rgb(48, 77, 110)));
+        }
     }
 
     private LinearLayout panel(String heading) {
