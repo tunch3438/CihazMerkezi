@@ -42,4 +42,5 @@ Depoda `.github/workflows/android-apk.yml` iş akışı bulunur. GitHub Actions,
 - Batarya kapasite sağlığı yüzdesi her cihazda üçüncü taraf uygulamalara açılmaz. Uygulama desteklenmeyen bir değeri tahmin etmez.
 - Büyük dosya taraması, Android'in klasör seçicisiyle kullanıcının izin verdiği klasörlerle sınırlıdır.
 - Shizuku yeniden başlatma sonrasında tekrar başlatılmak isteyebilir.
-- APK henüz gerçek cihazda test edilmiş değildir; GitHub Actions derlemesi de ilk çalıştırmada doğrulanmalıdır.
+- GitHub Actions üzerinden debug APK derlemesi 2 Aralık 2026 tarihinde başarıyla doğrulandı.
+- APK henüz gerçek telefona kurulup test edilmedi; Shizuku ile önbellek temizliği ve cihaz verilerinin doğruluğu A57 üzerinde ayrıca sınanmalıdır.
