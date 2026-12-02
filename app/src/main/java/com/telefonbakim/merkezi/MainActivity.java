@@ -25,6 +25,12 @@ import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
+import android.opengl.EGL10;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
@@ -155,8 +161,15 @@ public class MainActivity extends Activity {
             info(body,"Batarya teknolojisi",tech==null?"Erişilemiyor":tech);
             BatteryManager bm=(BatteryManager)getSystemService(BATTERY_SERVICE);
             if(bm!=null && Build.VERSION.SDK_INT>=21){int c=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);info(body,"Anlık akım",c==Integer.MIN_VALUE?"Erişilemiyor":String.format(Locale.getDefault(),"%.0f mA",Math.abs(c)/1000f));}
-            info(body,"Pil sağlığı yüzdesi","Android standart API ile sunulmuyor");
-            info(body,"Şarj döngüsü","Üretici erişime açmadıysa okunamaz");
+            long full=readSysfsValue("/sys/class/power_supply/battery/charge_full","/sys/class/power_supply/Battery/charge_full");
+            long design=readSysfsValue("/sys/class/power_supply/battery/charge_full_design","/sys/class/power_supply/Battery/charge_full_design");
+            if(full>0) info(body,"Tam dolum kapasitesi",String.format(Locale.getDefault(),"%.0f mAh",full/1000f));
+            else {long energy=readSysfsValue("/sys/class/power_supply/battery/energy_full");info(body,"Tam dolum kapasitesi",energy>0?String.format(Locale.getDefault(),"%.2f Wh",energy/1000000f):"Üretici tarafından erişime açılmamış");}
+            if(design>0) info(body,"Tasarım kapasitesi",String.format(Locale.getDefault(),"%.0f mAh",design/1000f));
+            else {long energy=readSysfsValue("/sys/class/power_supply/battery/energy_full_design");info(body,"Tasarım kapasitesi",energy>0?String.format(Locale.getDefault(),"%.2f Wh",energy/1000000f):"Üretici tarafından erişime açılmamış");}
+            info(body,"Tahmini pil sağlığı",full>0&&design>0?String.format(Locale.getDefault(),"%.1f%%",Math.min(100d,100d*full/design)):"Kapasite verisi erişilebilir değil");
+            long cycles=readSysfsValue("/sys/class/power_supply/battery/cycle_count","/sys/class/power_supply/Battery/cycle_count");
+            info(body,"Şarj döngüsü",cycles>=0?String.valueOf(cycles):"Üretici tarafından erişime açılmamış");
         } else if("BELLEK".equals(s) || "DEPOLAMA".equals(s)) {
             boolean ram="BELLEK".equals(s);
             String total=ram?totalRam():storageTotal();
@@ -186,9 +199,10 @@ public class MainActivity extends Activity {
         } else if("SİSTEM".equals(s)) {
             if(Build.VERSION.SDK_INT>=29){PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);if(pm!=null){int x=pm.getCurrentThermalStatus();String[] n={"Normal","Hafif","Orta","Ciddi","Kritik","Acil","Kapatma"};info(body,"Termal durum",x>=0&&x<n.length?n[x]:"Bilinmiyor");}}
             addCpuInfo(body);
+            info(body,"İşlemci / SoC sıcaklığı",readSocTemperature());
             info(body,"Android sürümü",Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")");
             info(body,"Yapı numarası",Build.DISPLAY);
-            info(body,"GPU bilgisi","Android standart API ile doğrudan sunulmuyor");
+            info(body,"GPU / grafik işlemcisi",gpuInfo());
         } else if("SENSÖRLER".equals(s)) {
             SensorManager sm=(SensorManager)getSystemService(SENSOR_SERVICE);
             List<Sensor> list=sm==null?java.util.Collections.emptyList():sm.getSensorList(Sensor.TYPE_ALL);
@@ -323,6 +337,89 @@ public class MainActivity extends Activity {
 
     private int batteryPercent(){Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b==null)return -1;int l=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),s=b.getIntExtra(BatteryManager.EXTRA_SCALE,-1);return l>=0&&s>0?l*100/s:-1;}
     private String batteryStatus(){Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b==null)return "Erişilemiyor";int x=b.getIntExtra(BatteryManager.EXTRA_STATUS,-1);return x==BatteryManager.BATTERY_STATUS_CHARGING?"Şarj oluyor":x==BatteryManager.BATTERY_STATUS_FULL?"Tam dolu":x==BatteryManager.BATTERY_STATUS_DISCHARGING?"Deşarj oluyor":x==BatteryManager.BATTERY_STATUS_NOT_CHARGING?"Şarj olmuyor":"Beklemede";}
+    private long readSysfsValue(String... paths) {
+        for (String path : paths) {
+            try {
+                BufferedReader reader = new BufferedReader(new FileReader(path));
+                String line = reader.readLine();
+                reader.close();
+                if (line != null) return Long.parseLong(line.trim());
+            } catch (Exception ignored) { }
+        }
+        return -1;
+    }
+
+    private String gpuInfo() {
+        EGL10 egl = null;
+        EGLDisplay display = null;
+        EGLContext context = null;
+        EGLSurface surface = null;
+        try {
+            egl = (EGL10) EGLContext.getEGL();
+            display = egl.eglGetDisplay(EGL10.EGL_DEFAULT_DISPLAY);
+            int[] version = new int[2];
+            if (display == EGL10.EGL_NO_DISPLAY || !egl.eglInitialize(display,version))
+                return "Grafik bilgisi alınamadı";
+            int[] configAttrs = {EGL10.EGL_RENDERABLE_TYPE,4,EGL10.EGL_NONE};
+            EGLConfig[] configs = new EGLConfig[1];
+            int[] count = new int[1];
+            if (!egl.eglChooseConfig(display,configAttrs,configs,1,count) || count[0] == 0)
+                return "OpenGL ES bilgisi alınamadı";
+            int[] contextAttrs = {0x3098,2,EGL10.EGL_NONE};
+            context = egl.eglCreateContext(display,configs[0],EGL10.EGL_NO_CONTEXT,contextAttrs);
+            int[] surfaceAttrs = {EGL10.EGL_WIDTH,1,EGL10.EGL_HEIGHT,1,EGL10.EGL_NONE};
+            surface = egl.eglCreatePbufferSurface(display,configs[0],surfaceAttrs);
+            if (context == EGL10.EGL_NO_CONTEXT || surface == EGL10.EGL_NO_SURFACE ||
+                    !egl.eglMakeCurrent(display,surface,surface,context))
+                return "Grafik bilgisi alınamadı";
+            String renderer = GLES20.glGetString(GLES20.GL_RENDERER);
+            String versionText = GLES20.glGetString(GLES20.GL_VERSION);
+            if (renderer == null || renderer.trim().isEmpty()) return "Üretici tarafından erişime açılmamış";
+            return versionText == null ? renderer : renderer + " • " + versionText;
+        } catch (Exception e) {
+            return "Erişilemiyor";
+        } finally {
+            if (egl != null && display != null && display != EGL10.EGL_NO_DISPLAY) {
+                try {
+                    egl.eglMakeCurrent(display,EGL10.EGL_NO_SURFACE,EGL10.EGL_NO_SURFACE,EGL10.EGL_NO_CONTEXT);
+                    if (surface != null && surface != EGL10.EGL_NO_SURFACE) egl.eglDestroySurface(display,surface);
+                    if (context != null && context != EGL10.EGL_NO_CONTEXT) egl.eglDestroyContext(display,context);
+                    egl.eglTerminate(display);
+                } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    private String readSocTemperature() {
+        try {
+            java.io.File thermal = new java.io.File("/sys/class/thermal");
+            java.io.File[] zones = thermal.listFiles();
+            if (zones == null) return "Üretici tarafından erişime açılmamış";
+            double hottest = -1;
+            for (java.io.File zone : zones) {
+                if (!zone.getName().startsWith("thermal_zone")) continue;
+                String type = "";
+                try {
+                    BufferedReader tr = new BufferedReader(new FileReader(new java.io.File(zone,"type")));
+                    type = tr.readLine();
+                    tr.close();
+                } catch (Exception ignored) { }
+                if (type == null) continue;
+                String lower = type.toLowerCase(Locale.ROOT);
+                if (!(lower.contains("cpu") || lower.contains("soc") || lower.contains("ap") ||
+                        lower.contains("cluster") || lower.contains("tsens"))) continue;
+                long raw = readSysfsValue(new java.io.File(zone,"temp").getAbsolutePath());
+                if (raw <= 0) continue;
+                double celsius = raw > 1000 ? raw / 1000d : raw;
+                if (celsius > 0 && celsius < 130) hottest = Math.max(hottest,celsius);
+            }
+            return hottest > 0 ? String.format(Locale.getDefault(),"%.1f °C",hottest) :
+                    "Üretici tarafından erişime açılmamış";
+        } catch (Exception e) {
+            return "Erişilemiyor";
+        }
+    }
+
     private String batteryHealth(int h){switch(h){case BatteryManager.BATTERY_HEALTH_GOOD:return "İyi";case BatteryManager.BATTERY_HEALTH_OVERHEAT:return "Aşırı sıcak";case BatteryManager.BATTERY_HEALTH_DEAD:return "Ömrünü tamamlamış";case BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE:return "Aşırı voltaj";case BatteryManager.BATTERY_HEALTH_COLD:return "Çok soğuk";case BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE:return "Belirtilmemiş hata";default:return "Bilinmiyor";}}
     private String socName(){if(Build.VERSION.SDK_INT>=31){String s=Build.SOC_MODEL;if(s!=null&&!s.isEmpty()&&!"unknown".equalsIgnoreCase(s))return s;}return Build.HARDWARE==null?"Bilinmiyor":Build.HARDWARE;}
     private long ramTotalBytes(){ActivityManager a=(ActivityManager)getSystemService(ACTIVITY_SERVICE);if(a==null)return 0;ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();a.getMemoryInfo(m);return m.totalMem;}
