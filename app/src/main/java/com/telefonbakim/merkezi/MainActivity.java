@@ -15,7 +15,7 @@ import android.os.Environment;
 import android.os.StatFs;
 import android.os.SystemClock;
 import android.os.PowerManager;
-import android.opengl.EGL10;
+import javax.microedition.khronos.egl.EGL10;
 import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
