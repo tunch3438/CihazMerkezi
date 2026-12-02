@@ -55,10 +55,20 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK"
 
+      - name: Uygulama surumunu oku
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\\"]([^'\\"]+)['\\"]([[:space:]]*)$/\\1/p" app/build.gradle | head -n 1)"
+          test -n "$VERSION_NAME"
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "APK artifact surumu: $VERSION_NAME"
+
       - name: APK dosyasini yayinla
         uses: actions/upload-artifact@v7
         with:
-          name: Cihaz-Merkezi-Sistem-Bilgisi-0.1.10
+          name: Cihaz-Merkezi-Sistem-Bilgisi-${{ steps.app_version.outputs.version }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
