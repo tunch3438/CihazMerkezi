@@ -29,6 +29,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.content.ComponentName;
 import android.os.IBinder;
 import rikka.shizuku.Shizuku;
+import androidx.core.view.WindowCompat;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -97,7 +98,7 @@ public class MainActivity extends Activity {
     private void configureSystemBars() {
         final int systemBarColor = Color.rgb(7, 13, 29);
         if (Build.VERSION.SDK_INT >= 35) {
-            getWindow().setDecorFitsSystemWindows(false);
+            WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
             setTransparentSystemBars();
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
