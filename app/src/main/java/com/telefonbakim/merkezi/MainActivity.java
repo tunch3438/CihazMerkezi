@@ -339,8 +339,11 @@ public class MainActivity extends Activity {
                 if (i > 0) kept.append("\n");
                 kept.append(rows[i]);
             }
-            if (!activityStarted || Thread.currentThread().isInterrupted()) return;
-            getSharedPreferences("benchmark", MODE_PRIVATE).edit().putString("history", kept.toString()).apply();
+            synchronized (this) {
+                if (!activityStarted || Thread.currentThread().isInterrupted()) return;
+                getSharedPreferences("benchmark", MODE_PRIVATE).edit().putString("history", kept.toString()).apply();
+            }
+            if (benchmarkThread == Thread.currentThread()) benchmarkThread = null;
             runOnUiThread(() -> {
                 if (!activityStarted || isFinishing() || isDestroyed()) return;
                 if (cpuBenchText != null) cpuBenchText.setText(cpuResult);
@@ -350,7 +353,6 @@ public class MainActivity extends Activity {
                 if (historyBenchText != null) historyBenchText.setText(kept.toString());
                 button.setEnabled(true);
                 button.setText("Performans testini tekrar çalıştır");
-                if (benchmarkThread == Thread.currentThread()) benchmarkThread = null;
             });
         }, "TBM-Benchmark");
         benchmarkThread = worker;
@@ -605,13 +607,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        activityStarted = true;
+        synchronized (this) { activityStarted = true; }
         if (liveCpuText != null) startLiveMonitoring();
         if (gpuInfoTarget != null && "Ölçülüyor…".equals(cachedGpuInfo)) loadGpuInfoAsync(gpuInfoTarget);
     }
 
     @Override protected void onStop() {
-        activityStarted = false;
+        synchronized (this) { activityStarted = false; }
         liveMonitoring = false;
         liveGeneration++;
         liveHandler.removeCallbacks(liveUpdateTask);
@@ -636,7 +638,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        activityStarted = false;
+        synchronized (this) { activityStarted = false; }
         liveMonitoring = false;
         liveGeneration++;
         gpuRequestGeneration++;
@@ -743,9 +745,12 @@ public class MainActivity extends Activity {
         final int requestGeneration = gpuRequestGeneration;
         Thread worker = new Thread(() -> {
             String result = gpuInfo();
-            if (Thread.currentThread().isInterrupted() || !activityStarted || requestGeneration != gpuRequestGeneration) return;
-            cachedGpuInfo = result;
-            gpuInfoLoading = false;
+            synchronized (this) {
+                if (Thread.currentThread().isInterrupted() || !activityStarted || requestGeneration != gpuRequestGeneration) return;
+                cachedGpuInfo = result;
+                gpuInfoLoading = false;
+            }
+            if (gpuInfoThread == Thread.currentThread()) gpuInfoThread = null;
             runOnUiThread(() -> {
                 if (!activityStarted || isFinishing() || isDestroyed() || requestGeneration != gpuRequestGeneration) return;
                 if (target != null) target.setText(result);
@@ -753,7 +758,6 @@ public class MainActivity extends Activity {
                     reportSharePending = false;
                     shareSystemReportNow();
                 }
-                if (gpuInfoThread == Thread.currentThread()) gpuInfoThread = null;
             });
         }, "TBM-GPU-Info");
         gpuInfoThread = worker;
