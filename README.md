@@ -1,87 +1,224 @@
-# Cihaz Merkezi
+# 📱 Cihaz Merkezi
 
-Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması. Önceki adı Telefon Bakım Merkezi idi.
+<p align="center">
+  <strong>Android cihazını tanı. Donanımını izle. Sistemini test et.</strong>
+  <br />
+  Türkçe • Reklamsız • Çevrimdışı • Root ve Shizuku gerektirmez
+</p>
 
-**Mevcut uygulama sürümü: 0.1.10**
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Language-Java-orange?logo=openjdk&logoColor=white" alt="Java" />
+  <img src="https://img.shields.io/badge/Min%20SDK-26-blue" alt="Minimum Android API 26" />
+  <img src="https://img.shields.io/badge/Version-0.1.10-16A6A1" alt="Version 0.1.10" />
+  <img src="https://img.shields.io/badge/Ads-None-brightgreen" alt="No ads" />
+</p>
 
-Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
+**Cihaz Merkezi**, telefonun donanım ve sistem bilgilerini tek ekranda incelemek, erişilebilen değerleri canlı takip etmek ve temel kontroller yapmak için geliştirilen hafif bir Android uygulamasıdır.
 
-## Uygulamadaki bölümler
+> Projenin önceki adı **Telefon Bakım Merkezi** idi. Uygulamanın amacı önbellek temizlemek veya sistem dosyalarına müdahale etmek değil; cihazı tanımak, izlemek ve test etmektir.
 
-| Bölüm | Ne işe yarar? |
+---
+
+## 📌 İçindekiler
+
+- [✨ Öne çıkan özellikler](#-öne-çıkan-özellikler)
+- [🧭 Uygulama bölümleri](#-uygulama-bölümleri)
+- [📊 Performans testleri](#-performans-testleri)
+- [🔒 Gizlilik ve veri doğruluğu](#-gizlilik-ve-veri-doğruluğu)
+- [⚙️ Teknik bilgiler](#️-teknik-bilgiler)
+- [📥 APK indirme ve kurulum](#-apk-indirme-ve-kurulum)
+- [🛠️ Geliştirme ve derleme](#️-geliştirme-ve-derleme)
+- [🗺️ Geliştirme durumu](#️-geliştirme-durumu)
+- [📋 Sürüm geçmişi](#-sürüm-geçmişi)
+
+---
+
+## ✨ Öne çıkan özellikler
+
+| Özellik | Açıklama |
 |---|---|
-| **Canlı İzleme** | CPU kullanımı, RAM doluluk oranı, batarya seviyesi ve sıcaklığı gibi erişilebilen değerleri canlı olarak yeniler. |
-| **Cihaz** | Telefonun üreticisini, modelini, Android sürümünü ve yapı bilgilerini gösterir. |
-| **İşlemci** | SoC/işlemci adını, mimariyi ve çekirdek sayısını görüntüler. Erişilebilen işlemci sıcaklığını da gösterebilir. |
-| **Bellek** | Toplam, kullanılan ve kullanılabilir RAM miktarını; bellek doluluk göstergesiyle birlikte sunar. |
-| **Depolama** | Dahili depolamanın toplam, kullanılan ve boş alanını gösterir. Alan kullanımına göre bilgilendirme yapar. |
-| **Ekran** | Ekran çözünürlüğü, DPI ve yoğunluk bilgilerini gösterir. Renk ve dokunmatik testleri içerir. |
-| **Batarya** | Şarj yüzdesi ve durumu, sıcaklık, voltaj, teknoloji, güç kaynağı ve Android'in sağladığı diğer pil bilgilerini gösterir. Cihaz izin veriyorsa pil kapasitesi/sağlık tahmini ve şarj döngüsü bilgilerini de okuyabilir. |
-| **Sistem Durumu** | Android termal durumunu, erişilebilen sıcaklık bilgisini, CPU kullanımını ve güç tasarrufu modunu gösterir. |
-| **Sensörler** | Telefonda Android tarafından tanınan sensörleri listeler. Desteklenen sensörler için canlı değer testi sunar. |
-| **Performans** | İşlemci, RAM ve geçici dosya yazma işlemlerinden oluşan yerel testler yapar; sonuçları ve son test geçmişini gösterir. Puanlar cihazlar arası kesin kıyaslama değildir. |
-| **Sistem Raporu** | Cihaz ve sistem hakkında erişilebilen bilgileri tek bir metin raporunda toplar ve paylaşmaya imkân verir. |
+| 📴 Çevrimdışı kullanım | Temel uygulama işlevleri internet bağlantısı olmadan çalışır. |
+| 🚫 Reklamsız deneyim | Uygulamada reklam gösterimi bulunmaz. |
+| 🔓 Root gerektirmez | Root erişimi veya Shizuku kurulumu istemez. |
+| 📡 Canlı sistem takibi | Uygulama ekrandayken erişilebilen sistem değerlerini yeniler. |
+| 🧪 Donanım kontrolleri | Ekran, sensör ve performans testleri sunar. |
+| 📄 Paylaşılabilir rapor | Cihaz hakkında erişilebilen bilgileri tek bir raporda toplar. |
+| 🌙 Tek ekranda bölümler | Bilgiler aynı sayfa üzerinde bölümlere ayrılmıştır. |
 
-## Geliştirme kontrol listesi
+## 🧭 Uygulama bölümleri
 
-Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
+### 📡 Canlı İzleme
+- CPU kullanımını ve RAM doluluk oranını takip eder.
+- Batarya seviyesini ve erişilebilen sıcaklık değerlerini gösterir.
+- Canlı takip, gereksiz kaynak tüketimini önlemek için uygulama arka plana geçtiğinde durdurulur.
 
-- [x] **Yenileme davranışı:** Yenilemede bölüm seçiminin rengini, dikey kaydırma konumunu, yatay menü konumunu ve sabitleme dönüş konumunu sıfırla.
-- [x] **Sıcaklık doğruluğu:** CPU/SoC termal bölgeleri tam terimlerle seçilir; miliderece ve derece Celsius biçimleri ayrı doğrulanır, belirsiz veya makul aralık dışı değerler gösterilmez. Gerçek cihaz testi bekliyor.
-- [x] **Sistem raporu:** GPU bilgisi henüz yükleniyorsa rapor paylaşımı bekletilir; sorgu tamamlandığında rapor açılır, bilgi alınamazsa sonuç açıkça rapora yazılır.
-- [x] **Performans testi:** CPU, RAM ve depolama ayrı ölçülür; RAM ve depolama hızları MiB/sn olarak doğru etiketlenir; açıklanmayan birleşik puan kaldırılır. Kısa test sınırları ve ölçüm yöntemi arayüzde açıklanır.
-- [x] **Ekran:** Etkin ekran yenileme hızı (Hz) ekran bölümüne ve paylaşılan sistem raporuna eklendi. Adaptif ekranlarda değer kullanım sırasında değişebilir.
-- [x] **GPU bilgisi:** Grafik işleyici (OpenGL) bilgisi GPU kullanım yüzdesinden ayrıldı; bu uygulamada GPU yükünün ölçülmediği ekranda ve sistem raporunda açıkça belirtiliyor.
-- [x] **Arka plan işlemleri:** Activity arka plana geçince canlı izleme, performans testi, GPU ve CPU sorguları iptal/sonuç geçersizleştirme ile durdurulur; geri dönünce gerekli izleme ve GPU sorgusu yeniden başlar.
+### 📱 Cihaz
+- Üretici ve model bilgisi
+- Android sürümü
+- Yapı ve cihaz tanımlama bilgileri
 
-## Veri doğruluğu ve gizlilik
+### 🧠 İşlemci
+- İşlemci / SoC adı
+- İşlemci mimarisi
+- Çekirdek sayısı
+- Erişilebilen işlemci sıcaklığı
 
-- Uygulama donanım bilgilerini Android'in ve cihaz üreticisinin sunduğu arayüzlerden okur.
-- Android veya üretici tarafından erişime kapatılan değerler tahmin edilmez; erişilemiyorsa bu açıkça belirtilir.
-- GPU yükü, pil sağlığı yüzdesi veya şarj döngüsü gibi bilgiler her telefonda erişilebilir olmayabilir.
-- Canlı izleme uygulama ekrandayken çalışır; uygulama arka plana geçtiğinde gereksiz ölçümler durdurulur.
-- Uygulama root veya Shizuku gerektirmez.
+### 💾 Bellek
+- Toplam RAM
+- Kullanılan RAM
+- Kullanılabilir RAM
+- Bellek doluluk göstergesi
 
-## Teknik bilgiler
+### 🗄️ Depolama
+- Toplam dahili depolama
+- Kullanılan alan
+- Boş alan
+- Depolama doluluk göstergesi
 
-- **Dil:** Java
-- **Minimum Android:** Android 8.0 (API 26)
-- **Derleme hedefi:** Android SDK 35
-- **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Uygulama adı:** `Cihaz Merkezi`  
-- **Sürüm:** `0.1.10`
+### 🖥️ Ekran
+- Ekran çözünürlüğü
+- DPI ve ekran yoğunluğu
+- Etkin ekran yenileme hızı (Hz)
+- Renk ve dokunmatik testleri
 
-## APK oluşturma ve indirme
+### 🔋 Batarya
+- Şarj yüzdesi ve şarj durumu
+- Sıcaklık ve voltaj
+- Pil teknolojisi ve güç kaynağı
+- Android'in sunduğu sağlık ve kapasite bilgileri
+- Cihaz destekliyorsa şarj döngüsü ve kapasiteye dayalı sağlık tahmini
 
-GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla yalnızca `main` dalına gönderilen uygulama/kod değişikliklerinde otomatik APK derler. README değişiklikleri yeni derleme başlatmaz.
+### 🌡️ Sistem Durumu
+- Android termal durumu
+- Erişilebilen sıcaklık bilgileri
+- CPU kullanımı
+- Güç tasarrufu modu
 
-1. GitHub deposunda **Actions** sekmesini aç.
-2. **Cihaz Merkezi - Android APK** iş akışını seç.
-3. Son başarılı çalıştırmayı aç.
-4. **Artifacts** bölümünden sürüm numarası yazan ZIP paketini indir.
-5. ZIP içindeki `app-debug.apk` dosyasını Android telefona kur.
+### 🧭 Sensörler
+- Android tarafından tanınan sensörlerin listesi
+- Desteklenen sensörler için canlı değer görüntüleme
 
-Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
+### 🧪 Performans
+- CPU işlem testi
+- RAM testi
+- Geçici dosya yazma işlemiyle depolama testi
+- Son test sonuçları ve test geçmişi
 
-## 0.1.10 sürümündeki değişiklik
-- **Uygulama adı:** Kullanım amacı bakım/temizlikten cihaz tanılama ve sistem bilgisine kaydığı için uygulamanın görünen adı **Cihaz Merkezi** olarak değiştirildi. Başlatıcı etiketi, ana ekran başlığı, alt bilgi ve paylaşılan sistem raporu yeni adla eşitlendi.
+### 📄 Sistem Raporu
+- Cihaz ve sistem bilgilerini tek metinde birleştirir.
+- Rapor, desteklenen Android paylaşım menüsü üzerinden başka uygulamalara gönderilebilir.
 
-## 0.1.9 sürümündeki değişiklik
-- **Donanım platformu:** Yenileme sonrasında işlemci bölümündeki donanım platformu bilgisinin kaybolması düzeltildi.
-- **Performans testi güvenilirliği:** CPU, RAM ve depolama ölçümlerinin tamamı geçerli değilse kısmi sonuçlar geçmişe kaydedilmez; kullanıcıya testin tamamlanmadığı bildirilir ve yeniden deneme sunulur.
-- **Uygulama simgesi:** Android uyumlu özel uyarlanabilir başlatıcı simgesi eklendi.
-- **Pil raporu:** Android'in sunduğu pil sağlık durumu, tasarım/tam şarj kapasitesi, kapasiteden hesaplanan tahmini sağlık, şarj döngüsü ve anlık akım bilgileri eklendi. Tahminin resmî servis testi olmadığı açıklanır.
-- **Canlı pil göstergesi:** Pil seviyesi ilerleme göstergesiyle canlı izlenir; düşük seviyelerde renk uyarısı verir ve bölüm göstergesiyle eşzamanlı güncellenir.
-- **Android 15/16 ekran uyumluluğu:** Kenardan kenara ekran düzeni ve sistem çubukları/ekran kesikleri için pencere boşlukları düzenlendi.
+---
 
-## 0.1.8 sürümündeki değişiklik
-- **Arka plan işlemleri:** Uygulama görünür değilken canlı sistem takibi durur; devam eden performans testi kesilir ve yarım sonuç geçmişe yazılmaz. GPU/CPU sorgularının eski sonuçları ekrana işlenmez; uygulamaya dönünce gerekli sorgular yeniden başlatılır.
-- **GPU bilgisi:** GPU alanı “Grafik işleyici (OpenGL)” olarak adlandırıldı. Renderer ve OpenGL ES sürümünün GPU kullanım yüzdesi olmadığı, bazı cihazlarda yazılım renderer gösterebileceği açıklandı. GPU yükü ölçülmüyorsa sistem raporunda da bu şekilde belirtilir.
-- **Ekran yenileme hızı:** Etkin yenileme hızı (Hz) ekran bölümünde ve dışa aktarılan sistem raporunda gösterilir. Adaptif yenileme nedeniyle değer kullanım sırasında değişebilir.
+## 📊 Performans testleri
 
-- **Yenileme davranışı düzeltildi:** Bilgileri yenile düğmesine basıldığında önceki bölümün seçili rengi temizlenir.
-- Kaydırma konumu ve yatay bölüm menüsü başlangıca döndürülür.
-- Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
-- Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
+Performans testleri cihaz üzerinde yerel olarak çalışır. Sonuçlar; cihaz modeli, Android sürümü, sıcaklık, güç tasarrufu ayarları ve arka plandaki işlemlerden etkilenebilir.
 
-**Derleme durumu:** 0.1.9 sürümü `main` dalında GitHub Actions çalıştırması **#123** ile 2 Aralık 2026 tarihinde başarıyla derlendi ve doğrulandı. Lint, APK derleme, APK dosyası kontrolü ve imza doğrulaması adımlarının tamamı başarılıdır. APK, çalıştırmanın **Artifacts** bölümünde `Cihaz-Merkezi-Sistem-Bilgisi-0.1.10` adıyla bulunur. Artifact 16 Aralık 2026 tarihine kadar indirilebilir. Bu doğrulama gerçek cihaz üzerinde test yapıldığı anlamına gelmez.
+- CPU, RAM ve depolama ölçümleri ayrı ayrı sunulur.
+- RAM ve depolama hızları MiB/sn birimiyle gösterilir.
+- Test tamamlanmazsa eksik sonuç geçerli test olarak kaydedilmez.
+- Puanlar kesin donanım kıyaslaması veya laboratuvar ölçümü değildir.
+
+## 🔒 Gizlilik ve veri doğruluğu
+
+- Uygulama, donanım ve sistem bilgilerini Android'in ve cihaz üreticisinin sunduğu arayüzlerden okur.
+- Erişime kapalı bilgiler tahmin edilerek üretilmez.
+- Bazı sıcaklık, GPU, pil sağlığı ve şarj döngüsü verileri telefon üreticisine veya Android sürümüne bağlı olarak kullanılamayabilir.
+- OpenGL grafik işleyici bilgisi, GPU kullanım yüzdesi olarak sunulmaz. GPU yükü ölçülemiyorsa bu durum açıkça belirtilir.
+- Pil kapasitesinden hesaplanan sağlık değeri tahmindir; resmî servis veya laboratuvar testi değildir.
+- Canlı izleme ve devam eden testler uygulama arka plana geçtiğinde durdurulur.
+
+## ⚙️ Teknik bilgiler
+
+| Bilgi | Değer |
+|---|---|
+| Uygulama adı | Cihaz Merkezi |
+| Güncel sürüm | **0.1.10** |
+| Android minimum sürümü | Android 8.0 (API 26) |
+| Derleme SDK'sı | Android SDK 35 |
+| Programlama dili | Java |
+| Uygulama kimliği | `com.telefonbakim.merkezi` |
+| Derleme sistemi | Gradle 8.7 |
+| Java sürümü | 17 |
+| Varsayılan dal | `main` |
+
+> Not: Uygulama adı değiştirilmiş olsa da mevcut Android uygulama kimliği geriye dönük uyumluluk için korunmuştur.
+
+## 📥 APK indirme ve kurulum
+
+En güncel APK, GitHub Actions başarılı bir derleme tamamladığında **Artifacts** bölümünde yayımlanır.
+
+1. [Actions sayfasını aç](https://github.com/tunch3438/CihazMerkezi/actions).
+2. En son başarılı **Cihaz Merkezi - Android APK** çalıştırmasını seç.
+3. Sayfadaki **Artifacts** bölümüne ilerle.
+4. Sürüm numarasını içeren ZIP paketini indir.
+5. ZIP dosyasını aç ve içindeki `app-debug.apk` dosyasını Android cihazına aktar.
+6. APK dosyasını açarak Android'in kurulum adımlarını takip et.
+
+<sub>Android, dosya yöneticisi veya tarayıcı için “bilinmeyen uygulamaları yükleme” izni isteyebilir. Yalnızca bu projenin resmî GitHub deposundan indirdiğin APK'yı kur.</sub>
+
+### Son doğrulanmış derleme
+
+| Kontrol | Sonuç |
+|---|---|
+| Sürüm | 0.1.10 |
+| GitHub Actions çalıştırması | [#127](https://github.com/tunch3438/CihazMerkezi/actions/runs/46895053801) |
+| Lint ve APK derleme | Başarılı |
+| APK dosyası doğrulama | Başarılı |
+| Artifact yükleme | Başarılı |
+| Artifact adı | `Cihaz-Merkezi-Sistem-Bilgisi-0.1.10` |
+
+**Önemli:** Otomatik derleme ve dosya doğrulaması, uygulamanın her Android cihazında fiziksel olarak test edildiği anlamına gelmez.
+
+## 🛠️ Geliştirme ve derleme
+
+- Geliştirme işlemleri `main` dalı üzerinden yürütülür.
+- Uygulama/kod değişiklikleri GitHub Actions APK iş akışını tetikler.
+- Yalnızca README gibi dokümantasyon değişiklikleri APK sürümünü artırmaz ve yeni APK derlemesi başlatmaz.
+- Her yeni uygulama sürümünde `versionCode`, `versionName` ve APK artifact adı birlikte güncellenir.
+- Derleme; lint, APK oluşturma, dosya doğrulama ve artifact yükleme adımlarından geçer.
+
+## 🗺️ Geliştirme durumu
+
+### Tamamlanan iyileştirmeler
+- [x] Bölüm seçimi ve kaydırma davranışının düzenlenmesi
+- [x] Yenileme işleminde bölüm ve sabitleme durumunun sıfırlanması
+- [x] CPU/SoC sıcaklık değerlerinin birim ve makul aralık kontrolü
+- [x] GPU işleyici bilgisinin GPU kullanım yüzdesinden ayrılması
+- [x] Sistem raporunda GPU bilgisinin yüklenme durumunun ele alınması
+- [x] Performans testlerinin CPU, RAM ve depolama olarak ayrılması
+- [x] Eksik performans testlerinin başarılı sonuç gibi kaydedilmesinin önlenmesi
+- [x] Uygulama arka plana geçtiğinde canlı sorguların ve testlerin durdurulması
+- [x] Ekran yenileme hızının gösterilmesi
+- [x] Uygulama adının Cihaz Merkezi olarak güncellenmesi
+
+## 📋 Sürüm geçmişi
+
+### 0.1.10 — Uygulama adının yenilenmesi
+- Görünen uygulama adı **Cihaz Merkezi** olarak değiştirildi.
+- Başlatıcı etiketi, ana ekran başlığı, alt bilgi ve sistem raporu yeni adla eşitlendi.
+- Uygulama simgesi korundu.
+
+### 0.1.9 — Donanım ve pil bilgileri
+- Yenileme sonrasında işlemci platformu bilgisinin kaybolması düzeltildi.
+- Tamamlanmayan performans testlerinin geçerli sonuç olarak kaydedilmesi engellendi.
+- Özel uyarlanabilir uygulama simgesi eklendi.
+- Android'in sunduğu pil sağlık, kapasite, şarj döngüsü ve akım bilgileri eklendi.
+- Android 15/16 ekran uyumluluğu iyileştirildi.
+
+### 0.1.8 — Sistem takibi ve ekran bilgileri
+- Uygulama arka plandayken gereksiz canlı sorgular durduruldu.
+- GPU alanının açıklaması ve sistem raporu düzenlendi.
+- Etkin ekran yenileme hızı gösterilmeye başlandı.
+- Yenileme sonrasında bölüm seçimi ve kaydırma davranışı düzeltildi.
+
+---
+
+<p align="center">
+  <strong>📱 Cihaz Merkezi</strong>
+  <br />
+  <sub>Cihazını daha yakından tanı.</sub>
+  <br />
+  <a href="https://github.com/tunch3438/CihazMerkezi">GitHub deposu</a> · <a href="https://github.com/tunch3438/CihazMerkezi/actions">APK indirme</a>
+</p>
