@@ -4,7 +4,7 @@ Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android sistem bilg
 
 ## Sürüm 0.1.0
 
-Uygulama yalnızca cihaz ve sistem bilgilerini görüntüler. Root, Shizuku veya internet bağlantısı istemez.
+Uygulama yalnızca cihaz ve sistem bilgilerini görüntüler. Root, Shizuku veya internet bağlantısı istemez. Donanım bölümleri ana ekrandan ayrılmadan, kartların altında açılır/kapanır; aynı anda tek bölüm açık tutulur.
 
 ### Görüntülenen bilgiler
 
