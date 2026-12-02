@@ -13,11 +13,11 @@ Uygulama yalnızca cihaz ve sistem bilgilerini görüntüler. Root, Shizuku veya
 - **Bellek:** toplam ve kullanılabilir RAM.
 - **Depolama:** dahili depolamanın toplam ve kullanılabilir alanı.
 - **Ekran:** çözünürlük ve yenileme hızı.
-- **Batarya:** şarj seviyesi, şarj durumu, Android'in bildirdiği pil durumu, sıcaklık, voltaj, teknoloji ve erişilebilen anlık akım.
-- **Sistem:** erişilebilen termal durum ve yaklaşık anlık CPU kullanımı.
+- **Batarya:** şarj seviyesi, şarj durumu, Android'in bildirdiği pil durumu, sıcaklık, voltaj, teknoloji, erişilebilen anlık akım ve üretici izin verirse kapasite / tahmini sağlık / döngü sayısı.
+- **Sistem:** erişilebilen termal durum, SoC sıcaklığı, yaklaşık anlık CPU kullanımı ve OpenGL üzerinden grafik işlemcisi bilgisi.
 - **Sensörler:** cihazın Android'e bildirdiği sensörlerin listesi.
 
-Android'in veya üreticinin uygulamalara açmadığı GPU modeli, pil sağlığı yüzdesi ve şarj döngüsü gibi değerler tahmin edilmez; erişilemediği açıkça belirtilir.
+Android'in veya üreticinin uygulamalara açmadığı değerler tahmin edilmez; erişilemeyen bilgiler açıkça belirtilir. Pil kapasitesi ve sağlık tahmini yalnızca sistem dosyaları erişime açıksa gösterilir.
 
 ## Teknik bilgiler
 
