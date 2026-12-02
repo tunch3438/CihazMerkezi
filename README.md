@@ -2,7 +2,7 @@
 
 Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-**Mevcut uygulama sürümü: 0.1.7**
+**Mevcut uygulama sürümü: 0.1.8**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -32,7 +32,7 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - [x] **Performans testi:** CPU, RAM ve depolama ayrı ölçülür; RAM ve depolama hızları MiB/sn olarak doğru etiketlenir; açıklanmayan birleşik puan kaldırılır. Kısa test sınırları ve ölçüm yöntemi arayüzde açıklanır.
 - [x] **Ekran:** Etkin ekran yenileme hızı (Hz) ekran bölümüne ve paylaşılan sistem raporuna eklendi. Adaptif ekranlarda değer kullanım sırasında değişebilir.
 - [x] **GPU bilgisi:** Grafik işleyici (OpenGL) bilgisi GPU kullanım yüzdesinden ayrıldı; bu uygulamada GPU yükünün ölçülmediği ekranda ve sistem raporunda açıkça belirtiliyor.
-- [ ] **Arka plan işlemleri:** Activity kapanırken veya uygulama arka plana geçerken gereksiz test ve sorgu işlemlerini güvenli biçimde durdur.
+- [x] **Arka plan işlemleri:** Activity arka plana geçince canlı izleme, performans testi, GPU ve CPU sorguları iptal/sonuç geçersizleştirme ile durdurulur; geri dönünce gerekli izleme ve GPU sorgusu yeniden başlar.
 
 ## Veri doğruluğu ve gizlilik
 
@@ -48,7 +48,7 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.7`
+- **Sürüm:** `0.1.8`
 
 ## APK oluşturma ve indirme
 
@@ -62,7 +62,8 @@ GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalı
 
 Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
 
-## 0.1.7 sürümündeki değişiklik
+## 0.1.8 sürümündeki değişiklik
+- **Arka plan işlemleri:** Uygulama görünür değilken canlı sistem takibi durur; devam eden performans testi kesilir ve yarım sonuç geçmişe yazılmaz. GPU/CPU sorgularının eski sonuçları ekrana işlenmez; uygulamaya dönünce gerekli sorgular yeniden başlatılır.
 - **GPU bilgisi:** GPU alanı “Grafik işleyici (OpenGL)” olarak adlandırıldı. Renderer ve OpenGL ES sürümünün GPU kullanım yüzdesi olmadığı, bazı cihazlarda yazılım renderer gösterebileceği açıklandı. GPU yükü ölçülmüyorsa sistem raporunda da bu şekilde belirtilir.
 - **Ekran yenileme hızı:** Etkin yenileme hızı (Hz) ekran bölümünde ve dışa aktarılan sistem raporunda gösterilir. Adaptif yenileme nedeniyle değer kullanım sırasında değişebilir.
 
@@ -71,4 +72,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.7 kaynak değişiklikleri geliştirme dalında bekliyor; APK henüz derlenmedi. Lint, APK derleme ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
+**Derleme durumu:** 0.1.8 kaynak değişiklikleri geliştirme dalında bekliyor; APK henüz derlenmedi. Lint, APK derleme ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
