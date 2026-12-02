@@ -282,7 +282,11 @@ public class MainActivity extends Activity {
     }
 
     private void runBenchmarks(Button button) {
-        if (!activityStarted || (benchmarkThread != null && benchmarkThread.isAlive())) return;
+        if (!activityStarted) return;
+        if (benchmarkThread != null && benchmarkThread.isAlive()) {
+            android.widget.Toast.makeText(this, "Önceki test henüz durduruluyor. Birkaç saniye sonra tekrar dene.", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         benchmarkButton = button;
         button.setEnabled(false);
         button.setText("Test çalışıyor…");
@@ -622,7 +626,6 @@ public class MainActivity extends Activity {
         liveUpdateInFlight = false;
         Thread benchmark = benchmarkThread;
         if (benchmark != null) benchmark.interrupt();
-        benchmarkThread = null;
         if (benchmarkButton != null) {
             benchmarkButton.setEnabled(true);
             benchmarkButton.setText("Test durduruldu • Tekrar başlat");
