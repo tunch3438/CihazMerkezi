@@ -14,10 +14,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Kaynak kodunu al
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Kaynak kodunu ZIP olarak al
+        run: |
+          curl --fail --location --retry 3 "https://codeload.github.com/tunch3438/TelefonBakimMerkezi/zip/refs/heads/main" --output "$RUNNER_TEMP/source.zip"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/source"
+          cp -a "$RUNNER_TEMP/source/TelefonBakimMerkezi-main/." "$GITHUB_WORKSPACE/"
 
       - name: Java 17 kur
         uses: actions/setup-java@v4
