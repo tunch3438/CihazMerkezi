@@ -690,29 +690,63 @@ public class MainActivity extends Activity {
             java.io.File thermal = new java.io.File("/sys/class/thermal");
             java.io.File[] zones = thermal.listFiles();
             if (zones == null) return "Üretici tarafından erişime açılmamış";
+
             double hottest = -1;
             for (java.io.File zone : zones) {
                 if (!zone.getName().startsWith("thermal_zone")) continue;
-                String type = "";
-                try {
-                    BufferedReader tr = new BufferedReader(new FileReader(new java.io.File(zone,"type")));
-                    type = tr.readLine();
-                    tr.close();
-                } catch (Exception ignored) { }
-                if (type == null) continue;
-                String lower = type.toLowerCase(Locale.ROOT);
-                if (!(lower.contains("cpu") || lower.contains("soc") || lower.contains("ap") ||
-                        lower.contains("cluster") || lower.contains("tsens"))) continue;
-                long raw = readSysfsValue(new java.io.File(zone,"temp").getAbsolutePath());
-                if (raw <= 0) continue;
-                double celsius = raw > 1000 ? raw / 1000d : raw;
-                if (celsius > 0 && celsius < 130) hottest = Math.max(hottest,celsius);
+
+                String type;
+                try (BufferedReader reader = new BufferedReader(
+                        new FileReader(new java.io.File(zone, "type")))) {
+                    type = reader.readLine();
+                } catch (Exception ignored) {
+                    continue;
+                }
+
+                if (!isCpuThermalZone(type)) continue;
+
+                long raw = readSysfsValue(new java.io.File(zone, "temp").getAbsolutePath());
+                double celsius = thermalValueToCelsius(raw);
+                if (celsius >= 10d && celsius <= 125d) {
+                    hottest = Math.max(hottest, celsius);
+                }
             }
-            return hottest > 0 ? String.format(Locale.getDefault(),"%.1f °C",hottest) :
-                    "Üretici tarafından erişime açılmamış";
+
+            return hottest >= 10d
+                    ? String.format(Locale.getDefault(), "%.1f °C", hottest)
+                    : "Üretici tarafından erişime açılmamış";
         } catch (Exception e) {
             return "Erişilemiyor";
         }
+    }
+
+    private boolean isCpuThermalZone(String type) {
+        if (type == null || type.trim().isEmpty()) return false;
+
+        // Ayraçları boşluğa çevirip tam terim eşleştir; "capacitance" gibi adlar seçilmez.
+        String normalized = type.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+        if (normalized.isEmpty()) return false;
+
+        for (String token : normalized.split("\\s+")) {
+            if ("cpu".equals(token) || "soc".equals(token) || "ap".equals(token)
+                    || "cluster".equals(token) || "tsens".equals(token)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private double thermalValueToCelsius(long raw) {
+        if (raw >= 1000L && raw <= 125000L) {
+            // Linux thermal sysfs arayüzünde yaygın biçim: miliderece Celsius.
+            return raw / 1000d;
+        }
+        if (raw >= 10L && raw <= 125L) {
+            // Bazı üreticiler doğrudan derece Celsius döndürür.
+            return (double) raw;
+        }
+        // Birimi güvenle belirlenemeyen veya makul aralık dışındaki değerleri reddet.
+        return -1d;
     }
 
     private String batteryHealth(int h) {
