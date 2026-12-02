@@ -2,7 +2,7 @@
 
 Türkçe arayüzlü, reklamsız ve çevrimdışı çalışan Android cihaz tanılama ve sistem bilgisi uygulaması.
 
-**Mevcut uygulama sürümü: 0.1.6**
+**Mevcut uygulama sürümü: 0.1.7**
 
 Uygulama; cihazın donanım ve sistem durumunu görüntülemek, temel ekran/sensör kontrolleri yapmak ve performans ölçümleri almak için hazırlanmıştır. Root veya Shizuku istemez. İnternet bağlantısı olmadan çalışır.
 
@@ -48,7 +48,7 @@ Bu liste, sonraki iyileştirmelerde sırayı ve kapsamı korumak için tutulur.
 - **Minimum Android:** Android 8.0 (API 26)
 - **Derleme hedefi:** Android SDK 35
 - **Uygulama kimliği:** `com.telefonbakim.merkezi`
-- **Sürüm:** `0.1.6`
+- **Sürüm:** `0.1.7`
 
 ## APK oluşturma ve indirme
 
@@ -62,7 +62,8 @@ GitHub Actions, `.github/workflows/android-apk.yml` iş akışıyla `main` dalı
 
 Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontroller gerçek telefonda uygulama testi yerine geçmez; farklı cihazlarda ayrıca denenmelidir.
 
-## 0.1.6 sürümündeki değişiklik
+## 0.1.7 sürümündeki değişiklik
+- **GPU bilgisi:** GPU alanı “Grafik işleyici (OpenGL)” olarak adlandırıldı. Renderer ve OpenGL ES sürümünün GPU kullanım yüzdesi olmadığı, bazı cihazlarda yazılım renderer gösterebileceği açıklandı. GPU yükü ölçülmüyorsa sistem raporunda da bu şekilde belirtilir.
 - **Ekran yenileme hızı:** Etkin yenileme hızı (Hz) ekran bölümünde ve dışa aktarılan sistem raporunda gösterilir. Adaptif yenileme nedeniyle değer kullanım sırasında değişebilir.
 
 - **Yenileme davranışı düzeltildi:** Bilgileri yenile düğmesine basıldığında önceki bölümün seçili rengi temizlenir.
@@ -70,4 +71,4 @@ Derleme ve APK imza doğrulaması GitHub Actions üzerinde yapılır. Bu kontrol
 - Bölüm sabitleme durumu ve dönüş konumu sıfırlanır.
 - Diğer bölümlerin tasarımı ve mevcut işlevleri korunur.
 
-**Derleme durumu:** 0.1.6 kaynak değişiklikleri geliştirme dalında bekliyor; APK henüz derlenmedi. Lint, APK derleme ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
+**Derleme durumu:** 0.1.7 kaynak değişiklikleri geliştirme dalında bekliyor; APK henüz derlenmedi. Lint, APK derleme ve imza doğrulaması başarılı olmadan bu sürüm doğrulanmış kabul edilmemelidir.
