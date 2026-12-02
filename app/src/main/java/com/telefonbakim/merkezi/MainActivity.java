@@ -132,6 +132,7 @@ public class MainActivity extends Activity {
         renderApps("");
     }
 
+    @SuppressWarnings("deprecation") // Android 8-12 uyumluluğu için eski PackageManager imzası korunur.
     private void loadApps() {
         apps.clear(); PackageManager pm=getPackageManager();
         try { apps.addAll(pm.getInstalledApplications(PackageManager.GET_META_DATA)); } catch(Exception ignored) {}
@@ -313,6 +314,7 @@ public class MainActivity extends Activity {
         scan.setOnClickListener(v->{ Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE); pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION); startActivityForResult(pick,REQUEST_STORAGE_TREE); });
     }
 
+    @SuppressWarnings("deprecation") // ACTION_OPEN_DOCUMENT_TREE sonucu eski ve geniş Android sürüm aralığıyla uyumlu işlenir.
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode!=REQUEST_STORAGE_TREE || resultCode!=RESULT_OK || data==null || data.getData()==null) return;
