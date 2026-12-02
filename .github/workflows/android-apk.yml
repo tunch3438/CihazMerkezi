@@ -22,9 +22,10 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Kaynak kodunu al
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          SOURCE_REF="${{ github.event.pull_request.head.ref || github.ref_name }}"
+          curl --fail --location --retry 3 "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${SOURCE_REF}" --output "$RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Java 17 kur
         uses: actions/setup-java@v5
