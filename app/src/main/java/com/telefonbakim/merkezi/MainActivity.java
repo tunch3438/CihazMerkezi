@@ -297,8 +297,21 @@ public class MainActivity extends Activity {
         detail.animate().alpha(1f).translationY(0).setDuration(240)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if(arrow!=null) arrow.setText("⌃");
-        // Bölüm açıldığında ana ekranı en üste taşı.
-        if(homeScroll!=null) homeScroll.post(()->homeScroll.smoothScrollTo(0,0));
+        // İçerik aynı sayfada açılır; açılış tamamlandıktan sonra ana kaydırma alanı kesin olarak en üste alınır.
+        scrollHomeToTop();
+    }
+
+    private void scrollHomeToTop() {
+        final ScrollView target = homeScroll;
+        if (target == null) return;
+        target.post(() -> {
+            target.fling(0);
+            target.smoothScrollTo(0, 0);
+            target.postDelayed(() -> {
+                target.fullScroll(View.FOCUS_UP);
+                target.scrollTo(0, 0);
+            }, 280);
+        });
     }
 
     private void addCpuInfo(LinearLayout parent) {
