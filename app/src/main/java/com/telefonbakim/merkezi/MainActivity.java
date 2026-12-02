@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
         hero.setPadding(dp(18),dp(17),dp(18),dp(17));
         hero.setBackground(card(Color.rgb(18,37,62), TEAL));
         root.addView(hero, params(-1,-2,0,0,dp(14),0));
-        TextView eyebrow = text("TELEFON BAKIM MERKEZİ  •  SİSTEM",10,TEAL,true);
+        TextView eyebrow = text("CİHAZ MERKEZİ  •  SİSTEM",10,TEAL,true);
         hero.addView(eyebrow);
         TextView title = text("Sistem Bilgisi",27,WHITE,true);
         title.setPadding(0,dp(7),0,0);
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
             refreshCpuUsage();
         });
         root.addView(refresh,params(-1,dp(50),0,dp(12),0,0));
-        TextView foot = text("Telefon Bakım Merkezi • Çevrimdışı",10,MUTED,false);
+        TextView foot = text("Cihaz Merkezi • Çevrimdışı",10,MUTED,false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0,dp(8),0,0);
         root.addView(foot);
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
 
     private void shareSystemReportNow() {
         StringBuilder report = new StringBuilder();
-        report.append("TELEFON BAKIM MERKEZİ - SİSTEM RAPORU\n\n");
+        report.append("CİHAZ MERKEZİ - SİSTEM RAPORU\n\n");
         report.append("Cihaz: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
         report.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
         report.append("İşlemci / SoC: ").append(socName()).append("\n");
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
         report.append("\nNot: Bazı değerler cihaz üreticisi tarafından uygulamalara açılmadığında erişilemeyebilir.");
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Telefon Bakım Merkezi - Sistem Raporu");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Cihaz Merkezi - Sistem Raporu");
         send.putExtra(Intent.EXTRA_TEXT, report.toString());
         startActivity(Intent.createChooser(send, "Sistem raporunu paylaş"));
     }
