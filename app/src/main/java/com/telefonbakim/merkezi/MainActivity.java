@@ -14,6 +14,10 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.StatFs;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
+import android.content.res.ColorStateList;
+import android.widget.ProgressBar;
 import android.os.PowerManager;
 import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -51,7 +55,10 @@ public class MainActivity extends Activity {
     private final Map<String, View> sectionTargets = new LinkedHashMap<>();
     private String pinnedSection = null;
     private int returnScrollY = 0;
-    private TextView cpuUsageValue;
+    private TextView cpuUsageValue, liveCpuText, liveRamText, liveBatteryText, liveTempText;
+    private ProgressBar liveCpuBar, liveRamBar;
+    private final Handler liveHandler = new Handler(Looper.getMainLooper());
+    private volatile boolean liveMonitoring = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -60,7 +67,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
         buildUi();
-        refreshCpuUsage();
+        startLiveMonitoring();
     }
 
     private void buildUi() {
@@ -95,6 +102,8 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content);
 
+        addLiveMonitorSection();
+        addLiveMonitorSection();
         addSection("CİHAZ", "Model", Build.MANUFACTURER + " " + Build.MODEL,
                 "Üretici", Build.MANUFACTURER,
                 "Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
@@ -151,6 +160,94 @@ public class MainActivity extends Activity {
         addSensorsSection();
     }
 
+    private void addLiveMonitorSection() {
+        LinearLayout panel = panel("CANLI İZLEME");
+        liveCpuText = text("Ölçülüyor…", 15, TEAL, true);
+        liveCpuBar = liveBar();
+        addLiveMetric(panel, "İşlemci kullanımı", liveCpuText, liveCpuBar);
+        liveRamText = text("Ölçülüyor…", 15, TEAL, true);
+        liveRamBar = liveBar();
+        addLiveMetric(panel, "Kullanılan RAM", liveRamText, liveRamBar);
+        liveBatteryText = text("Ölçülüyor…", 15, TEAL, true);
+        addLiveMetric(panel, "Batarya seviyesi", liveBatteryText, null);
+        liveTempText = text("Ölçülüyor…", 15, TEAL, true);
+        addLiveMetric(panel, "İşlemci / SoC sıcaklığı", liveTempText, null);
+        TextView note = text("Değerler yaklaşık 2 saniyede bir yenilenir. GPU yükü Android tarafından her cihazda uygulamalara açılmadığı için burada gösterilmez.", 10, MUTED, false);
+        note.setPadding(0, dp(8), 0, 0);
+        panel.addView(note);
+    }
+
+    private ProgressBar liveBar() {
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgressTintList(ColorStateList.valueOf(TEAL));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.rgb(39, 57, 79)));
+        bar.setIndeterminate(false);
+        return bar;
+    }
+
+    private void addLiveMetric(LinearLayout panel, String label, TextView value, ProgressBar bar) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setPadding(0, dp(5), 0, dp(9));
+        block.addView(text(label, 11, MUTED, false));
+        value.setPadding(0, dp(2), 0, dp(3));
+        block.addView(value);
+        if (bar != null) block.addView(bar, new LinearLayout.LayoutParams(-1, dp(7)));
+        panel.addView(block);
+    }
+
+    private void startLiveMonitoring() {
+        liveMonitoring = true;
+        liveHandler.post(liveUpdateTask);
+    }
+
+    private final Runnable liveUpdateTask = new Runnable() {
+        @Override public void run() {
+            if (!liveMonitoring || isFinishing()) return;
+            new Thread(() -> {
+                String cpu = measureCpu();
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                if (am != null) am.getMemoryInfo(memory);
+                int ramPercent = memory.totalMem > 0 ? (int) Math.round(100d * (memory.totalMem - memory.availMem) / memory.totalMem) : -1;
+                Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                int batteryPercent = -1;
+                if (battery != null) {
+                    int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                    int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                    if (level >= 0 && scale > 0) batteryPercent = level * 100 / scale;
+                }
+                String temperature = readSocTemperature();
+                final int ram = ramPercent;
+                final int batteryLevel = batteryPercent;
+                final long usedRam = memory.totalMem - memory.availMem;
+                final long totalRam = memory.totalMem;
+                runOnUiThread(() -> {
+                    if (!liveMonitoring || isFinishing()) return;
+                    liveCpuText.setText(cpu);
+                    liveCpuBar.setProgress(parsePercent(cpu));
+                    liveRamText.setText(ram >= 0 ? ram + "% • " + formatBytes(usedRam) + " / " + formatBytes(totalRam) : "Erişilemiyor");
+                    if (ram >= 0) liveRamBar.setProgress(ram);
+                    liveBatteryText.setText(batteryLevel >= 0 ? batteryLevel + "%" : "Erişilemiyor");
+                    liveTempText.setText(temperature);
+                    if (cpuUsageValue != null) cpuUsageValue.setText(cpu);
+                });
+            }).start();
+            liveHandler.postDelayed(this, 2000);
+        }
+    };
+
+    private int parsePercent(String value) {
+        try { return Math.max(0, Math.min(100, Math.round(Float.parseFloat(value.replace("%", "").replace(",", "."))))); }
+        catch (Exception e) { return 0; }
+    }
+
+    @Override protected void onDestroy() {
+        liveMonitoring = false;
+        liveHandler.removeCallbacks(liveUpdateTask);
+        super.onDestroy();
+    }
     private void addSection(String name, String... pairs) {
         LinearLayout panel = panel(name);
         for (int i=0;i+1<pairs.length;i+=2) addRow(panel,pairs[i],pairs[i+1]);
@@ -349,7 +446,7 @@ public class MainActivity extends Activity {
         chips.setGravity(Gravity.CENTER_VERTICAL);
         navigation.addView(chips, new HorizontalScrollView.LayoutParams(-2, -1));
         String[][] items = {
-                {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
+                {"Canlı", "CANLI İZLEME"}, {"Cihaz", "CİHAZ"}, {"İşlemci", "İŞLEMCİ"}, {"Bellek", "BELLEK"},
                 {"Depolama", "DEPOLAMA"}, {"Ekran", "EKRAN"}, {"Batarya", "BATARYA"},
                 {"Sistem", "SİSTEM DURUMU"}, {"Sensörler", "SENSÖRLER"}
         };
