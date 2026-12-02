@@ -40,6 +40,8 @@ import android.util.DisplayMetrics;
 import android.view.WindowManager;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
 
 import androidx.core.view.WindowCompat;
 
@@ -526,6 +528,39 @@ public class MainActivity extends Activity {
             names.append(s.getName());
         }
         addRow(panel,"Sensör listesi",names.length()==0 ? "Sensör bulunamadı" : names.toString());
+        Button test = new Button(this); test.setText("Sensörleri canlı test et"); test.setAllCaps(false);
+        test.setOnClickListener(v -> showSensorTests());
+        panel.addView(test, params(-1, dp(44), dp(8), 0, 0, 0));
+    }
+
+    private void showSensorTests() {
+        SensorManager manager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (manager == null) return;
+        int[] types = {Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_PRESSURE, Sensor.TYPE_ROTATION_VECTOR};
+        String[] labels = {"İvmeölçer", "Jiroskop", "Manyetik alan", "Işık", "Yakınlık", "Basınç", "Dönüş vektörü"};
+        LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        Map<Sensor, TextView> outputs = new LinkedHashMap<>();
+        for (int i = 0; i < types.length; i++) {
+            Sensor sensor = manager.getDefaultSensor(types[i]);
+            TextView value = text(labels[i] + ": " + (sensor == null ? "Bu sensör cihazda yok" : "Veri bekleniyor…"), 12, WHITE, true);
+            value.setPadding(dp(8), dp(9), dp(8), dp(9)); list.addView(value);
+            if (sensor != null) outputs.put(sensor, value);
+        }
+        ScrollView container = new ScrollView(this); container.addView(list);
+        SensorEventListener listener = new SensorEventListener() {
+            @Override public void onSensorChanged(SensorEvent event) {
+                TextView target = outputs.get(event.sensor); if (target == null) return;
+                StringBuilder value = new StringBuilder();
+                for (int i = 0; i < event.values.length; i++) { if (i > 0) value.append("  •  "); value.append(String.format(Locale.getDefault(), "%.2f", event.values[i])); }
+                target.setText(event.sensor.getName() + ": " + value);
+            }
+            @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+        };
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Canlı sensör testi")
+                .setMessage("Telefonu hareket ettir veya sensörlerin önünü kapat. Değerler geldikçe güncellenir.")
+                .setView(container).setPositiveButton("Kapat", null).create();
+        dialog.setOnDismissListener(d -> manager.unregisterListener(listener)); dialog.show();
+        for (Sensor sensor : outputs.keySet()) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI);
     }
 
     private void addSectionNavigation() {
